@@ -77,11 +77,12 @@ export function ConnectCamera({ state, locale }: {state:State; locale:string}) {
   const seconds = Math.max(0, Math.ceil((info?.expires || invite?.expires || 0) - now / 1000));
   return <>
     <button disabled={!state.farms.length} onClick={open}><Smartphone size={17}/>{t("connectCamera")}</button>
-    <dialog className="km-pair-dialog" ref={dialog} onClose={() => { show(false); sessionStorage.removeItem(storage + "-open"); }}>
-      <div className="heading"><h2>{t("connectCamera")}</h2><button aria-label={t("closePair")} className="iconbtn" onClick={() => dialog.current?.close()}><X/></button></div>
+    <dialog aria-label={t("connectCamera")} className="km-pair-dialog" ref={dialog} onClose={() => { show(false); sessionStorage.removeItem(storage + "-open"); }}>
+      <div className="heading km-pair-heading"><h2>{t("connectCamera")}</h2><button aria-label={t("closePair")} className="iconbtn" onClick={() => dialog.current?.close()}><X/></button></div>
       <label>{t("myFarm")}<select value={farmId} disabled={busy} onChange={event => {
         const next = +event.target.value; select(next); void generate(next);
       }}>{state.farms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+      <p className="km-pair-crop">{t("crop")} · <b>{t(state.cycles.find(c => c.farm_id === farmId)?.crop || "")}</b></p>
       {info?.observation ? <ScreeningResults t={t} locale={locale} caseItem={info.observation}
         farmName={info.farm_name} cropName={info.crop} imageSrc={workspaceUrl("/cases/"+info.observation.id+"/image")} expert={state.user.role === "expert"}/> :
         <div className="km-invitation">
@@ -95,7 +96,7 @@ export function ConnectCamera({ state, locale }: {state:State; locale:string}) {
           <p role="status">{t("pair_"+(seconds === 0 && info ? "expired" : status))} {seconds > 0 && <time>{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</time>}</p>
         </div>}
       {error && <p role="alert">{error}</p>}
-      <div className="buttons"><button className="secondary" disabled={busy || !farmId} onClick={() => void generate()}>{t("newPair")}</button>
+      <div className="buttons km-pair-footer"><button className="secondary" disabled={busy || !farmId} onClick={() => void generate()}>{t("newPair")}</button>
         {id > 0 && <button className="textbtn" disabled={busy} onClick={async () => {
           try { await api("/scan-sessions/"+id+"/cancel",{}); sessionStorage.removeItem(storage); setId(0); setInfo(null); setInvite(null); dialog.current?.close(); }
           catch {fail(t("pairUnavailable"));}

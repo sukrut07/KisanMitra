@@ -33,5 +33,17 @@ Both source PNGs matched their public assets by SHA-256. At 390 × 844, Chromium
 ## Pending / Physical Hardware Items
 
 - Physical-device Android/iOS camera, microphone dictation, and audible voice playback depend on trusted HTTPS and browser/OS voices and were not tested on physical phone hardware.
-- Independent field-photo accuracy evaluation on cropped PlantDoc / field captures remains pending.
+- Two PlantDoc test images were evaluated and both abstained. Representative field accuracy and on-farm evaluation remain pending.
 - Local Lighthouse CLI audit was not executed; route chunk isolation was verified directly on `.next` client manifests.
+
+## Paired mobile scanner acceptance on 2026-11-29
+
+Alembic reached head. The complete suites passed with 24 FastAPI tests, 7 Vitest tests and 19 Playwright journeys, and the Next.js production build completed. Separate browser contexts exercised fragment redemption, manual pairing, upload and simulated camera capture, QR rendering, locale switching, viewport widths 390/768/1280, case-ID agreement, reload recovery and human review. API tests exercised throttling, expiry, replay, cancellation, owner and organization boundaries, invalid files and duplicate capture.
+
+In the production build, the phone browser followed the generated public HTTPS link through Cloudflare, uploaded the tomato early-blight sample and received the same 91.0% score and case ID as the desktop. A posted expert reply appeared on the phone. No physical phone was connected. Open-Meteo returned live Pune data. BHASHINI, Groq and Gemini credentials were absent. Local Tesseract provided English language data. Docker was unavailable for a container smoke test.
+
+## Dashboard, saved photos and report download
+
+Verified 2026-11-29. The production build, 24 backend tests and 8 unit tests passed. The full browser run passed 18 of 19 journeys, including both mobile pairing flows and report download. The audio transcription journey timed out, then passed its isolated rerun in 2.5 seconds. The downloaded report test checks embedded photo data and farm context, and the unit test checks escaping of untrusted farm names and expert replies.
+
+A production browser through the HTTPS tunnel uploaded a saved tomato image, synchronized the result to the desktop and downloaded the report successfully. Phone result pages had no horizontal overflow at widths 390, 768 and 1440. Dashboard and dialog screenshots were inspected at 1440 × 900. Physical-phone file saving and camera behavior remain unverified.

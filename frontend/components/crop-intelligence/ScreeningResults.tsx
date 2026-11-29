@@ -1,5 +1,7 @@
 "use client";
-import { AlertTriangle, CheckCircle2, Clock, HelpCircle, RotateCcw, ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { downloadReport } from "../../lib/screening-report";
+import { Download, AlertTriangle, CheckCircle2, Clock, HelpCircle, RotateCcw, ShieldAlert } from "lucide-react";
 import { api, type Case } from "../../app/types";
 import type { Submit, Translate } from "../../app/panels";
 import { formatScreeningLabel } from "../../lib/crop-scanner";
@@ -31,6 +33,8 @@ export function ScreeningResults({
   onScanAgain?: () => void;
   onJumpToHistory?: () => void;
 }) {
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState(false);
   const scr = caseItem.screening;
   const status = scr.status || "uncertain";
   const topPct = typeof scr.confidence === "number" ? Math.round(scr.confidence * 1000) / 10 : null;
@@ -67,7 +71,7 @@ export function ScreeningResults({
             {new Date(caseItem.created * 1000).toLocaleString(locale)}
           </small>
         </div>
-        {topPct !== null && (
+        {topPct !== null && scr.reason !== "crop_mismatch" && (
           <div className="km-score-callout">
             <small>{t("topSoftmaxScore")}</small>
             <strong>{topPct.toFixed(1)}%</strong>
@@ -92,7 +96,7 @@ export function ScreeningResults({
         <div className="km-screening-analytics">
           {inconclusive && (
             <aside className="km-uncertainty-box">
-              <strong>{t("inconclusiveResult")}</strong>
+
               <p>
                 {scr.reason === "image_quality"
                   ? t("qualityWarningExposure")
@@ -103,7 +107,7 @@ export function ScreeningResults({
             </aside>
           )}
 
-          {scr.quality_warnings && scr.quality_warnings.length > 0 && (
+          {scr.reason !== "crop_mismatch" && scr.quality_warnings && scr.quality_warnings.length > 0 && (
             <div className="km-warning-list">
               {scr.quality_warnings.map((w) => (
                 <small key={w}>
@@ -117,7 +121,7 @@ export function ScreeningResults({
             <PredictionChart candidates={scr.top_candidates} t={t} />
           )}
 
-          {scr.limitations && <small className="km-limitations-note">{scr.limitations}</small>}
+          {scr.limitations && <details><summary>{t("modelDetails")}</summary><p className="km-limitations-note">{scr.limitations}</p></details>}
 
           <SpeechPlaybackButton browserOnly={browserOnly} text={[t(status), condLabel, t("expertEscalationNotice")].filter(Boolean).join(". ")} locale={locale} t={t} />
           {caseItem.reply && (
@@ -140,6 +144,12 @@ export function ScreeningResults({
           )}
 
           <div className="buttons">
+            <button type="button" className="secondary" disabled={downloading} onClick={async () => {
+              setDownloading(true); setDownloadError(false);
+              try { await downloadReport(caseItem, farmName, cropName || "", locale, imageSrc, t); }
+              catch { setDownloadError(true); }
+              finally { setDownloading(false); }
+            }}><Download size={16}/>{t(downloading ? "loading" : "downloadReport")}</button>
             {onScanAgain && (
               <button type="button" className="secondary" onClick={onScanAgain}>
                 <RotateCcw size={15} /> {t("scanAgain")}
@@ -151,6 +161,7 @@ export function ScreeningResults({
               </button>
             )}
           </div>
+          {downloadError && <p role="alert">{t("reportFailed")}</p>}
         </div>
       </div>
     </section>

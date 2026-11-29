@@ -1,5 +1,18 @@
 import { translated } from "../lib/locales";
 const lines = {
+  liveCamera: ["Live Camera", "थेट कॅमेरा", "लाइव कैमरा"],
+  downloadReport: ["Download report", "अहवाल डाउनलोड करा", "रिपोर्ट डाउनलोड करें"],
+  screeningReport: ["Crop screening report", "पीक तपासणी अहवाल", "फसल जाँच रिपोर्ट"],
+  reportPrintHint: ["Open this saved report in a browser. Use Print to save a PDF.", "जतन केलेला अहवाल ब्राउझरमध्ये उघडा. PDF साठी प्रिंट वापरा.", "सहेजी गई रिपोर्ट ब्राउज़र में खोलें। PDF के लिए प्रिंट का उपयोग करें।"],
+  reportFailed: ["Report download failed. Reconnect and try again.", "अहवाल डाउनलोड झाला नाही. जोडणी तपासून पुन्हा प्रयत्न करा.", "रिपोर्ट डाउनलोड विफल। कनेक्शन जाँचकर फिर कोशिश करें।"],
+  modelDetails: ["Model details", "मॉडेलचे तपशील", "मॉडल विवरण"],
+  galleryUpload: ["Upload from gallery", "गॅलरीमधून फोटो निवडा", "गैलरी से तस्वीर चुनें"],
+  leafPhotoHelp: ["Choose an existing leaf photo or take a close-up in daylight. Check that the farm's crop matches the photo.", "पानाचा जुना फोटो निवडा किंवा उजेडात जवळून फोटो घ्या. फोटो व शेतातील पीक जुळते का ते तपासा.", "पत्ती की पुरानी तस्वीर चुनें या दिन के उजाले में पास से तस्वीर लें। खेत की फसल और तस्वीर का मिलान करें।"],
+  scanner_connected: ["Phone connected", "फोन जोडला", "फोन जुड़ा"],
+  scanner_progress: ["Photo prepared", "फोटो तयार", "तस्वीर तैयार"],
+  scanner_analyzing: ["Crop screening started", "पीक तपासणी सुरू", "फसल जाँच शुरू"],
+  scanner_cancelled: ["Scanner disconnected", "स्कॅनरची जोडणी बंद", "स्कैनर डिस्कनेक्ट"],
+
   recentMobile: ["Recent mobile scans", "अलीकडील मोबाइल तपासण्या", "हाल की मोबाइल जाँच"],
   confirmCrop: ["Check the selected crop or retake the photo.", "निवडलेले पीक तपासा किंवा पुन्हा फोटो घ्या.", "चुनी गई फसल जाँचें या फिर से तस्वीर लें।"],
   "connectCamera": ["Connect mobile camera", "मोबाइल कॅमेरा जोडा", "मोबाइल कैमरा जोड़ें"],

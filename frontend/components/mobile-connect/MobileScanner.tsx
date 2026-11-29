@@ -14,6 +14,7 @@ export function MobileScanner({locale}:{locale:string}) {
   const [pair, setPair] = useState<PairState|null>(null);
   const [code, setCode] = useState("");
   const [note, setNote] = useState("");
+  const [camera, setCamera] = useState(false);
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState("");
   const [error, fail] = useState("");
@@ -76,8 +77,13 @@ export function MobileScanner({locale}:{locale:string}) {
       <p>{pair.farm_name} · {t(pair.crop)}</p>
       {pair.observation ? <ScreeningResults browserOnly t={t} locale={locale} caseItem={pair.observation}
         imageSrc="/api/v1/scan-sessions/mobile/image" farmName={pair.farm_name} cropName={pair.crop}/> : <>
-        <CameraScanner t={t} selectedFile={file} previewUrl={preview} onCapture={choose} onFallbackFile={choose} onClear={() => void choose()} />
-        <label>{t("uploadImage")}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => void choose(e.target.files?.[0])}/></label>
+        <div className="km-photo-actions">
+          <label className="km-gallery-upload">{t("galleryUpload")}<input aria-label={t("uploadImage")} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={e => { setCamera(false); void choose(e.target.files?.[0]); }}/></label>
+          {!camera && <button className="secondary" type="button" onClick={() => setCamera(true)}>{t("liveCamera")}</button>}
+        </div>
+        <p className="km-capture-help">{t("leafPhotoHelp")}</p>
+        {(camera || file) && <CameraScanner t={t} selectedFile={file} previewUrl={preview} onCapture={choose} onFallbackFile={choose} onClear={() => void choose()} />}
+
         <label>{t("note")}<textarea value={note} maxLength={2000} onChange={e=>setNote(e.target.value)}/></label>
         <VoiceRecorder locale={locale} t={t} onTranscript={setNote} browserOnly/>
         <button disabled={!file || busy || pair.status==="analyzing"} onClick={analyze}>{t(busy ? "pair_analyzing" : "analyzeCrop")}</button>

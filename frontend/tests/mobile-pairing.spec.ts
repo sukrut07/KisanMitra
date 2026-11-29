@@ -25,6 +25,15 @@ test("paired scanner and dashboard share one case and expert reply", async ({pag
     await phone.getByRole("button",{name:"Analyze crop",exact:true}).click();
     await expect(phone.locator(".km-screening-result")).toBeVisible();
     await expect(dialog.locator(".km-screening-result")).toBeVisible();
+    const downloadPromise = phone.waitForEvent("download");
+    await phone.getByRole("button", {name:"Download report"}).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/KisanMitra-report-.*\.html/);
+    const fs = await import("node:fs/promises");
+    const report = await fs.readFile((await download.path())!, "utf8");
+    expect(report).toContain("Pairing plot");
+    expect(report).toContain("data:image/jpeg;base64,");
+
     const caseId = (await phone.locator(".km-screening-header small").first().innerText()).match(/#(\d+)/)![1];
     await expect(dialog.locator(".km-screening-header")).toContainText("#"+caseId);
     const review = await page.request.post("/api/v1/cases/"+caseId+"/review",{data:{reply:"Inspect the lower leaves."}});
@@ -61,6 +70,7 @@ test("manual pairing accepts the code once and supports a camera capture", async
     await phone.goto("/en/scan");
     await phone.getByLabel("Pairing code").fill(code);
     await phone.getByRole("button",{name:"Connect to dashboard"}).click();
+    await phone.getByRole("button",{name:"Live Camera"}).click();
     await phone.getByRole("button",{name:"Start camera"}).click();
     await phone.getByRole("button",{name:"Capture",exact:true}).click();
     await phone.getByRole("button",{name:"Analyze crop"}).click();

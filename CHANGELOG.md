@@ -35,3 +35,11 @@
 
 ## 1.0.0 (Baseline Pilot)
 - Shared FastAPI + Next.js pilot with scrypt cookie auth, farm & planting registration, Open-Meteo caching, FAO-56 scenario math, Soil Health Card OCR extraction, offline diary sync, and farmer–expert case loop.
+
+## 2026-11-29 · Paired smartphone crop screening
+
+Added expiring QR invitations, rate-limited manual codes, a localized mobile camera and upload route, private result and review synchronization, and paired-scan history on Crop Health. The installed model now runs a finite-output readiness probe. Added checksum-tracked demonstration images and two independent-source PlantDoc field examples. See [mobile setup](docs/MOBILE_CONNECTIVITY.md) and [model evaluation](docs/MODEL_EVALUATION.md).
+
+## 2026-11-29 · Dashboard and downloadable reports
+
+Reduced dashboard typography and navigation density, aligned sidebar labels, and added sticky pairing-dialog close and action controls. Result cards now show a crop mismatch without an unrelated large score, with model limitations available under expandable details. Saved-photo upload is prominent on the mobile scanner. English, Marathi and Hindi report downloads include the crop image and latest review in a self-contained HTML document suitable for printing to PDF. Added a repeatable ONNX sample evaluator.

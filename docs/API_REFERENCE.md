@@ -37,3 +37,9 @@ All routes share prefix `/api/v1`. Interactive Swagger schema is available at `/
 - `GET /api/v1/knowledge`, `POST /api/v1/knowledge`, `GET /api/v1/models` (sanitized model readiness: `loaded`, `provider`, `input_shape`, without host filesystem paths), `GET /api/v1/impact`.
 - `GET /api/v1/voice/status`, `POST /api/v1/voice/transcribe`, `/synthesize`, `/parse-diary`.
 - `GET /api/v1/public/models-summary` (public ONNX readiness & 8-crop registry without filesystem paths), `GET /api/v1/public/weather-preview` — Public unauthenticated summaries.
+
+## Mobile scanner
+
+All routes use the existing `/api/v1` prefix. `POST /scan-sessions` accepts a farm ID with a farmer or expert session. Only the invitation owner can read `GET /scan-sessions/{id}` or post to `/scan-sessions/{id}/cancel`. A successful creation returns a single-use token, code, expiry and configured public origin.
+
+`POST /scan-sessions/claim` accepts a JSON `credential`. Invalid, consumed or expired credentials return 410. Repeated manual guesses return 429. A successful claim sets a scoped scanner cookie. The phone uses that cookie for `GET /scan-sessions/mobile`, `GET /scan-sessions/mobile/image`, `POST /scan-sessions/{id}/progress` and `POST /scan-sessions/{id}/capture`. Capture accepts multipart `photo` and optional `note`. Repeating a completed capture returns the existing observation.
