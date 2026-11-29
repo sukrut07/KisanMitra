@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import {
   Bell,
@@ -49,6 +50,8 @@ export function WorkspaceHeader({
   onLogout?: () => void;
   onLogoClick?: () => void;
 }) {
+  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const unreadAlerts = (alerts || []).filter((a) => !a.read);
 
   return (
@@ -94,53 +97,79 @@ export function WorkspaceHeader({
         )}
 
         {user && alerts && (
-          <details className="km-header-menu">
+          <details
+            className="km-header-menu"
+            open={alertsOpen}
+            onToggle={(e) => setAlertsOpen(e.currentTarget.open)}
+          >
             <summary aria-label={t("fieldAlerts")}>
               <Bell size={18} />
               {unreadAlerts.length > 0 && <span className="km-notification-dot" />}
             </summary>
-            <div>
-              <b>
-                {t("fieldAlerts")} ({unreadAlerts.length})
-              </b>
-              {unreadAlerts.length > 0 ? (
-                unreadAlerts.slice(0, 4).map((a) => (
-                  <p key={a.id}>
-                    <b>{a.title}</b>
-                    <small>{a.message}</small>
-                  </p>
-                ))
-              ) : (
-                <p>{t("noUnreadAlerts")}</p>
-              )}
-            </div>
+            {alertsOpen && (
+              <div>
+                <b>
+                  {t("fieldAlerts")} ({unreadAlerts.length})
+                </b>
+                {unreadAlerts.length > 0 ? (
+                  unreadAlerts.slice(0, 4).map((a) => (
+                    <p key={a.id}>
+                      <b>{a.title}</b>
+                      <small>{a.message}</small>
+                    </p>
+                  ))
+                ) : (
+                  <p>{t("noUnreadAlerts")}</p>
+                )}
+              </div>
+            )}
           </details>
         )}
 
         {user && (
-          <details className="km-header-menu">
+          <details
+            className="km-header-menu"
+            open={menuOpen}
+            onToggle={(e) => setMenuOpen(e.currentTarget.open)}
+          >
             <summary aria-label={t("workspaceMenu")}>
               <UserRound size={18} />
             </summary>
-            <div>
-              <b>{formatAccountTag(user.name, t("demoLabel"))}</b>
-              <small>
-                {t(user.role === "expert" ? "dashboard" : "farmer")} · {formatAccountTag(user.org, t("demoLabel"))}
-              </small>
-              {switchHref && switchLabel && (
-                <Link href={switchHref}>{switchLabel} ↗</Link>
-              )}
-              {onOpenSettings && (
-                <button type="button" className="textbtn km-menu-action" onClick={onOpenSettings}>
-                  {t("preferences")}
-                </button>
-              )}
-              {onLogout && (
-                <button type="button" className="textbtn km-menu-action" onClick={onLogout}>
-                  <LogOut size={14} /> {t("logout")}
-                </button>
-              )}
-            </div>
+            {menuOpen && (
+              <div>
+                <b>{formatAccountTag(user.name, t("demoLabel"))}</b>
+                <small>
+                  {t(user.role === "expert" ? "dashboard" : "farmer")} · {formatAccountTag(user.org, t("demoLabel"))}
+                </small>
+                {switchHref && switchLabel && (
+                  <Link href={switchHref}>{switchLabel} ↗</Link>
+                )}
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    className="textbtn km-menu-action"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenSettings();
+                    }}
+                  >
+                    {t("preferences")}
+                  </button>
+                )}
+                {onLogout && (
+                  <button
+                    type="button"
+                    className="textbtn km-menu-action"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onLogout();
+                    }}
+                  >
+                    <LogOut size={14} /> {t("logout")}
+                  </button>
+                )}
+              </div>
+            )}
           </details>
         )}
 

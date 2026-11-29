@@ -89,11 +89,11 @@ export function Overview({
     })
     .join(",");
 
-  const action = (tab: string) => (
+  const action = (tab: string, cardLabel: string) => (
     <button
       type="button"
       className="km-card-link"
-      aria-label={`${t("viewAnalytics")} · ${t(tab)}`}
+      aria-label={`${t("viewAnalytics")} · ${cardLabel}`}
       onClick={() => onNavigate(tab)}
     >
       <ArrowUpRight size={17} />
@@ -188,7 +188,7 @@ export function Overview({
       </div>
 
       <div className="km-overview-main">
-        <SectionCard title={t("farmMap")} eyebrow={t("yourNetwork")} className="km-map-card" action={action("network")}>
+        <SectionCard title={t("farmMap")} eyebrow={t("yourNetwork")} className="km-map-card" action={action("network", t("farmMap"))}>
           {farms.length ? (
             <Map farms={farms} onSelectFarm={onFarm} />
           ) : (
@@ -210,7 +210,7 @@ export function Overview({
         </SectionCard>
 
         <div className="km-overview-rail">
-          <SectionCard title={t("cropDistribution")} eyebrow={t("topCategories")} action={action("cropHealth")}>
+          <SectionCard title={t("cropDistribution")} eyebrow={t("topCategories")} action={action("cropHealth", t("cropDistribution"))}>
             {total ? (
               <div className="km-crop-mix">
                 <div
@@ -244,7 +244,7 @@ export function Overview({
             eyebrow={t("cropHealth")}
             tone="forest"
             className="km-review-card"
-            action={action("cases")}
+            action={action("cases", t("reviewQueue"))}
           >
             <div className="km-review-count">
               <strong>{cases.length - reviewed}</strong>
@@ -262,7 +262,7 @@ export function Overview({
       <div className="km-overview-bottom">
         <WeatherSummary farms={farms} t={t} locale={locale} />
 
-        <SectionCard title={t("healthyVsFlagged")} eyebrow={t("cropHealth")} action={action("cropHealth")}>
+        <SectionCard title={t("healthyVsFlagged")} eyebrow={t("cropHealth")} action={action("cropHealth", t("healthyVsFlagged"))}>
           {cases.length ? (
             <div className="km-health-split">
               <div className="km-split-bar" aria-hidden="true">
@@ -338,7 +338,7 @@ export function Overview({
           )}
         </SectionCard>
 
-        <SectionCard title={t("nextActions")} eyebrow={t("fpoInsights")} action={action("calendar")}>
+        <SectionCard title={t("nextActions")} eyebrow={t("fpoInsights")} action={action("calendar", t("nextActions"))}>
           {tasks.length ? (
             <ul className="km-action-list">
               {tasks.map((a) => (
@@ -355,7 +355,7 @@ export function Overview({
                   <button
                     type="button"
                     className="km-card-link"
-                    aria-label={`${t("viewAnalytics")} · ${t("calendar")}`}
+                    aria-label={`${t("viewAnalytics")} · ${t(a.kind)}`}
                     onClick={() => onNavigate("calendar")}
                   >
                     <ArrowUpRight size={15} />
@@ -376,7 +376,7 @@ export function Overview({
       </div>
 
       <div className="km-overview-insights">
-        <SectionCard title={t("activityTrend")} eyebrow={t("history")} action={action("history")}>
+        <SectionCard title={t("activityTrend")} eyebrow={t("history")} action={action("history", t("activityTrend"))}>
           {recentEvents.length ? (
             <ul className="km-action-list">
               {recentEvents.map((ev) => (
@@ -401,7 +401,7 @@ export function Overview({
           )}
         </SectionCard>
 
-        <SectionCard title={t("fieldAlerts")} eyebrow={t("alerts")} action={action("climateIntel")}>
+        <SectionCard title={t("fieldAlerts")} eyebrow={t("alerts")} action={action("climateIntel", t("fieldAlerts"))}>
           {alerts.length > 0 ? (
             <ul className="km-action-list">
               {alerts.slice(0, 4).map((a) => (
