@@ -303,6 +303,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                     update={update}
                     close={() => edit("")}
                     farm={form === "cycle" ? farm : undefined}
+                    locale={locale}
                   />
                 )}
 
@@ -446,7 +447,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
                     <Ask key={farm.id} t={t} farm={farm} locale={locale} update={update} />
 
-                    <SavedAdvisoriesPanel farm={farm} twin={twin} t={t} />
+                    <SavedAdvisoriesPanel farm={farm} twin={twin} t={t} locale={locale} />
 
                     <FeedbackImpactPanel farm={farm} locale={locale} t={t} update={update} />
 

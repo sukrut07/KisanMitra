@@ -9,6 +9,7 @@ import {
   CalendarDays,
   Camera,
   CloudRain,
+  Download,
   Droplets,
   FlaskConical,
   History as HistoryIcon,
@@ -17,10 +18,11 @@ import {
   LogOut,
   MapPin,
   MessagesSquare,
-  Radar,
+  Radar as RadarIcon,
   Settings,
   Sliders,
   Sprout,
+  Users,
 } from "lucide-react";
 import { api, State } from "../../app/types";
 import { translator } from "../../app/strings";
@@ -35,7 +37,7 @@ import { CropHealthAnalytics } from "../crop-intelligence/CropHealthAnalytics";
 import { WorkspaceHeader } from "../ui/WorkspaceHeader";
 import { EmptyState, ErrorBanner, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 import type { ClusterCircle } from "./LeafletMap";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Radar as RechartsRadar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Legend } from "recharts";
 
 const LeafletMap = dynamic(() => import("./LeafletMap"), { ssr: false });
 
@@ -83,7 +85,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
     const es = new EventSource(workspaceUrl("/events/stream"));
     const onEvt = () => refresh().catch((e) => err(e.message));
     es.addEventListener("farm_event", onEvt);
-    es.onerror = () => {};
+    es.onerror = () => { };
     return () => es.close();
   }, [state?.user?.id, refresh]);
 
@@ -118,12 +120,13 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
     ["soilIntel", FlaskConical],
     ["irrigationIntel", Droplets],
     ["simulator", Sliders],
-    ["surveillance", Radar],
+    ["surveillance", RadarIcon],
     ["calendar", CalendarDays],
     ["cases", MessagesSquare],
     ["knowledgeLib", BookOpen],
     ["agentMonitor", Activity],
     ["impactAnalytics", BarChart3],
+    ["farmerDirectory", Users],
     ["history", HistoryIcon],
     ["preferences", Settings],
   ] as const;
@@ -289,6 +292,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                         locale={locale}
                         onFarm={setTwinFarmId}
                         onNavigate={open}
+                        onRefresh={refresh}
                       />
                     )}
 
@@ -615,7 +619,7 @@ function SurveillancePanel({ farms, t }: { t: (key: string) => string; farms: St
           <small className="km-surveillance-meta">
             {data.methodology} · {t("consentedObs")}: {data.total_observations}
           </small>
-          {!data.clusters.length && <EmptyState icon={Radar} message={t("noClusters")} />}
+          {!data.clusters.length && <EmptyState icon={RadarIcon} message={t("noClusters")} />}
           {data.clusters.map((cl) => (
             <article key={cl.cluster_id}>
               <b>
@@ -644,14 +648,33 @@ function KnowledgeLibraryPanel({
   const [items, setItems] = useState<
     { title: string; source: string; crop: string; locale: string; text: string }[]
   >([]);
+  const [crops, setCrops] = useState<
+    {
+      crop: string;
+      scientific: string;
+      category?: string;
+      duration_days: number;
+      ph_range?: number[];
+      water_requirement_mm?: number;
+      fertilizer_npk?: string;
+      common_diseases?: string[];
+      approach?: string;
+      irrigation_method?: string;
+      pest_management?: string;
+      nutrient_plan?: string;
+    }[]
+  >([]);
 
   const load = () =>
     api<{ items: typeof items }>("/knowledge")
       .then((r) => setItems(r.items))
-      .catch(() => {});
+      .catch(() => { });
 
   useEffect(() => {
     void load();
+    api<{ crops: typeof crops }>("/public/capabilities")
+      .then((r) => setCrops(r.crops || []))
+      .catch(() => {});
   }, []);
 
   return (
@@ -722,6 +745,43 @@ function KnowledgeLibraryPanel({
           </a>
         </article>
       ))}
+
+      {crops.length > 0 && (
+        <div style={{ marginTop: "1.25rem", paddingTop: "1rem", borderTop: "1px solid var(--border, #d8d5c7)" }}>
+          <h3 style={{ marginBottom: "0.75rem" }}>{t("vegetableIntelligence")}</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "0.75rem" }}>
+            {crops.map((c) => (
+              <div
+                key={c.crop}
+                style={{
+                  padding: "0.75rem",
+                  borderRadius: "10px",
+                  border: "1px solid var(--border, #d8d5c7)",
+                  background: "var(--surface, #fff)",
+                  display: "grid",
+                  gap: "0.3rem",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <strong>{t(c.crop)}</strong>
+                  <small style={{ opacity: 0.7 }}>{c.duration_days}d · pH {c.ph_range?.join("–") || "6–7"}</small>
+                </div>
+                <small style={{ fontStyle: "italic", opacity: 0.75 }}>{c.scientific}</small>
+                {c.approach && <p style={{ margin: "0.2rem 0 0", fontSize: "0.82rem" }}>{c.approach}</p>}
+                {c.irrigation_method && (
+                  <small><strong>{t("irrigation")}:</strong> {c.irrigation_method}</small>
+                )}
+                {c.pest_management && (
+                  <small><strong>IPM:</strong> {c.pest_management}</small>
+                )}
+                {c.fertilizer_npk && (
+                  <small><strong>NPK:</strong> {c.fertilizer_npk} · {c.water_requirement_mm ?? "—"} mm</small>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </SectionCard>
   );
 }
@@ -741,7 +801,7 @@ function ModelRegistryPanel({ t }: { t: (key: string) => string }) {
   useEffect(() => {
     api<{ models: typeof models }>("/models")
       .then((r) => setModels(r.models))
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   return (
@@ -808,7 +868,7 @@ function ImpactPanel({ t }: { t: (key: string) => string }) {
   useEffect(() => {
     api<NonNullable<typeof impact>>("/impact")
       .then(setImpact)
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   if (!impact) {
@@ -822,13 +882,13 @@ function ImpactPanel({ t }: { t: (key: string) => string }) {
   const m = impact.ps03_metrics;
   const chartData = m
     ? [
-        { metric: t("advisoryReach"), value: m.advisory_reach.reach_pct },
-        { metric: t("comprehensionRate"), value: m.comprehension.comprehension_rate_pct },
-        { metric: t("timelyActionRate"), value: m.timely_actions.timely_action_rate_pct },
-        { metric: t("inputSavingsPct"), value: Math.max(0, m.input_savings.input_savings_pct) },
-        { metric: t("waterSavingsPct"), value: Math.max(0, m.input_savings.water_savings_pct) },
-        { metric: t("expertAcceptanceRate"), value: m.expert_validation.acceptance_rate_pct },
-      ]
+      { metric: t("advisoryReach"), value: m.advisory_reach.reach_pct },
+      { metric: t("comprehensionRate"), value: m.comprehension.comprehension_rate_pct },
+      { metric: t("timelyActionRate"), value: m.timely_actions.timely_action_rate_pct },
+      { metric: t("inputSavingsPct"), value: Math.max(0, m.input_savings.input_savings_pct) },
+      { metric: t("waterSavingsPct"), value: Math.max(0, m.input_savings.water_savings_pct) },
+      { metric: t("expertAcceptanceRate"), value: m.expert_validation.acceptance_rate_pct },
+    ]
     : [];
 
   return (
@@ -886,15 +946,29 @@ function ImpactPanel({ t }: { t: (key: string) => string }) {
                 icon={BarChart3}
               />
             </div>
-            <div style={{ width: "100%", height: 220, marginTop: 14 }}>
-              <ResponsiveContainer>
-                <BarChart data={chartData}>
-                  <XAxis dataKey="metric" fontSize={11} />
-                  <YAxis domain={[0, 100]} unit="%" fontSize={11} />
-                  <Tooltip />
-                  <Bar dataKey="value" fill="#285d11" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16, marginTop: 14 }}>
+              <div style={{ width: "100%", height: 240 }}>
+                <ResponsiveContainer>
+                  <BarChart data={chartData}>
+                    <XAxis dataKey="metric" fontSize={11} />
+                    <YAxis domain={[0, 100]} unit="%" fontSize={11} />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#285d11" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div style={{ width: "100%", height: 240 }}>
+                <ResponsiveContainer>
+                  <RadarChart data={chartData}>
+                    <PolarGrid stroke="#cfe0c6" />
+                    <PolarAngleAxis dataKey="metric" tick={{ fontSize: 10, fill: "#2e3a2e" }} />
+                    <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Legend />
+                    <RechartsRadar name={t("impactLedger")} dataKey="value" stroke="#285d11" fill="#c6f2a2" fillOpacity={0.6} />
+                  </RadarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
             <small>{m.comprehension.bias_notice}</small>
           </>

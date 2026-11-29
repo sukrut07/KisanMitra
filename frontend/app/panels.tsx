@@ -15,6 +15,7 @@ import { VoiceRecorder } from "../components/shared/VoiceRecorder";
 import { FarmChatbot } from "../components/shared/FarmChatbot";
 import { PersonRoleIcon, personRoleLabel } from "../components/shared/PeopleIcons";
 import { saveStructuredAdvisory } from "../components/shared/SavedAdvisoriesPanel";
+import { downloadNativeFarmDocument } from "../lib/native-report";
 import { CameraScanner } from "../components/crop-intelligence/CameraScanner";
 import { ImageUpload } from "../components/crop-intelligence/ImageUpload";
 import { DemoCropGallery } from "../components/crop-intelligence/DemoCropGallery";
@@ -38,23 +39,81 @@ export function Field({
   );
 }
 
-const ALL_CROPS = ["tomato", "potato", "pepper", "onion", "soybean", "wheat", "rice", "maize"];
+const ALL_CROPS = [
+  "tomato",
+  "potato",
+  "pepper",
+  "onion",
+  "brinjal",
+  "cauliflower",
+  "okra",
+  "cabbage",
+  "chilli",
+  "spinach",
+  "cucumber",
+  "bitter_gourd",
+  "bottle_gourd",
+  "garlic",
+  "carrot",
+  "soybean",
+  "wheat",
+  "rice",
+  "maize",
+  "chickpea",
+  "groundnut",
+  "turmeric",
+  "cotton",
+  "sugarcane",
+  "banana",
+  "mango",
+];
+
+const FARM_NATURE_PRESETS: Record<
+  string,
+  { soil: string; irrigation: string; area: string; crop: string }
+> = {
+  natureVegetable: { soil: "Loam", irrigation: "Drip", area: "1.2", crop: "tomato" },
+  naturePolyhouse: { soil: "Sandy Loam", irrigation: "Drip", area: "0.5", crop: "pepper" },
+  natureIrrigated: { soil: "Clay Loam", irrigation: "Sprinkler", area: "2.5", crop: "onion" },
+  natureRainfed: { soil: "Black", irrigation: "Rainfed", area: "3.0", crop: "soybean" },
+  natureOrchard: { soil: "Alluvial", irrigation: "Drip", area: "2.0", crop: "banana" },
+};
 
 export function FarmForm({
   t,
   update,
   close,
   farm,
+  locale = "en",
 }: {
   t: Translate;
   update: Submit;
   close: () => void;
   farm?: Farm;
+  locale?: string;
 }) {
   const [people, setPeople] = useState<FarmPerson[]>([]);
   const [personName, setPersonName] = useState("");
   const [personRole, setPersonRole] = useState<FarmPerson["role"]>("farmer");
   const [personContact, setPersonContact] = useState("");
+  const [farmNature, setFarmNature] = useState<string>("natureVegetable");
+  const [soilVal, setSoilVal] = useState(FARM_NATURE_PRESETS.natureVegetable.soil);
+  const [irrigationVal, setIrrigationVal] = useState(FARM_NATURE_PRESETS.natureVegetable.irrigation);
+  const [areaVal, setAreaVal] = useState(FARM_NATURE_PRESETS.natureVegetable.area);
+  const [cropVal, setCropVal] = useState(FARM_NATURE_PRESETS.natureVegetable.crop);
+  const [farmNameVal, setFarmNameVal] = useState("");
+  const [districtVal, setDistrictVal] = useState("");
+
+  function applyNature(natureKey: string) {
+    setFarmNature(natureKey);
+    const preset = FARM_NATURE_PRESETS[natureKey];
+    if (preset) {
+      setSoilVal(preset.soil);
+      setIrrigationVal(preset.irrigation);
+      setAreaVal(preset.area);
+      setCropVal(preset.crop);
+    }
+  }
 
   function addPerson() {
     const clean = personName.trim();
@@ -93,17 +152,54 @@ export function FarmForm({
         <div className="gridform">
           {!farm && (
             <>
-              <Field label={t("farm")} name="name" minLength={2} />
-              <Field label={t("district")} name="district" minLength={2} />
+              <label>
+                {t("farmNatureLabel")}
+                <select
+                  value={farmNature}
+                  onChange={(e) => applyNature(e.target.value)}
+                >
+                  {Object.keys(FARM_NATURE_PRESETS).map((key) => (
+                    <option key={key} value={key}>
+                      {t(key)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Field
+                label={t("farm")}
+                name="name"
+                minLength={2}
+                value={farmNameVal}
+                onChange={(e) => setFarmNameVal(e.target.value)}
+              />
+              <Field
+                label={t("district")}
+                name="district"
+                minLength={2}
+                value={districtVal}
+                onChange={(e) => setDistrictVal(e.target.value)}
+              />
               <Field
                 label={t("area")}
                 name="area"
                 type="number"
                 min=".0001"
                 step="any"
+                value={areaVal}
+                onChange={(e) => setAreaVal(e.target.value)}
               />
-              <Field label={t("soil")} name="soil" />
-              <Field label={t("irrigation")} name="irrigation" />
+              <Field
+                label={t("soil")}
+                name="soil"
+                value={soilVal}
+                onChange={(e) => setSoilVal(e.target.value)}
+              />
+              <Field
+                label={t("irrigation")}
+                name="irrigation"
+                value={irrigationVal}
+                onChange={(e) => setIrrigationVal(e.target.value)}
+              />
               <Field
                 label={t("lat")}
                 name="lat"
@@ -124,7 +220,7 @@ export function FarmForm({
           )}
           <label>
             {t("crop")}
-            <select name="crop">
+            <select name="crop" value={cropVal} onChange={(e) => setCropVal(e.target.value)}>
               {ALL_CROPS.map((x) => (
                 <option key={x} value={x}>
                   {t(x)}
@@ -193,6 +289,33 @@ export function FarmForm({
         )}
         <div className="buttons">
           <button>{t("save")}</button>
+          {!farm && (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() =>
+                downloadNativeFarmDocument({
+                  locale,
+                  t,
+                  farm: {
+                    id: 0,
+                    name: farmNameVal || t("farm"),
+                    district: districtVal || t("region"),
+                    area: Number(areaVal) || 1,
+                    soil: soilVal,
+                    irrigation: irrigationVal,
+                    lat: 18.52,
+                    lon: 73.86,
+                    people,
+                  },
+                  farmNature: t(farmNature),
+                  adviceText: `${t("crop")}: ${t(cropVal)} · ${t("soil")}: ${soilVal} · ${t("irrigation")}: ${irrigationVal}`,
+                })
+              }
+            >
+              {t("downloadNativeDoc")}
+            </button>
+          )}
           <button type="button" className="secondary" onClick={close}>
             {t("cancel")}
           </button>

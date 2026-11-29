@@ -1,29 +1,32 @@
 import os
 import secrets
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import time
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, update, text
 
 from . import intelligence
 from .agents import run_farm_agent
-from .agronomy import generate_stage_calendar, reassess_calendar_for_weather, upsert_alert
+from .agronomy import CROP_CATALOG, generate_stage_calendar, reassess_calendar_for_weather, upsert_alert
 from .assistant import Question
 from .db import (
     actions,
+    advisory_events,
     calendar_revisions,
     case_photos,
     cases,
+    comprehension_responses,
     cycles,
     db,
     events,
     farm_alerts,
     farms,
     field_notes,
+    impact_ledger,
     record_event,
     runs,
     snapshots,
@@ -76,9 +79,17 @@ api.include_router(router)
 
 
 class Planting(BaseModel):
-    crop: Literal["tomato", "onion", "soybean", "potato", "pepper", "wheat", "rice", "maize"]
+    crop: str = Field(min_length=2, max_length=40)
     variety: str = Field(default="", max_length=80)
     sown: date
+
+    @field_validator("crop")
+    @classmethod
+    def _valid_crop(cls, v: str) -> str:
+        c = v.strip().lower()
+        if c not in CROP_CATALOG:
+            raise ValueError(f"Unsupported crop: {v}")
+        return c
 
 
 class FarmPerson(BaseModel):
@@ -158,6 +169,96 @@ class DemoPreviewRequest(BaseModel):
 def _seed_demo_workspace(s, response: Response, workspace: Literal["farmer", "expert"], demo_cookies: bool):
     org = "Demo-" + secrets.token_hex(16)
     selected_id = None
+    now_ts = int(time.time())
+    today_d = today()
+    farmer_id = None
+    expert_name = f"{org}-expert"
+    seeded_farms: list[tuple[int, int, str]] = []
+
+    demo_farms = [
+        {
+            "name": "Demo · Pune",
+            "district": "Pune",
+            "crop": "tomato",
+            "variety": "Arka Rakshak",
+            "area": 1.6,
+            "soil": "Loam",
+            "irrigation": "Drip",
+            "lat": 18.52,
+            "lon": 73.86,
+            "days_ago": 38,
+            "people": [
+                {"name": "Ramesh Kulkarni", "role": "farmer", "contact": "+919822011223"},
+                {"name": "Sunita Kulkarni", "role": "family", "contact": "+919822011224"},
+                {"name": "Dr. A. Deshmukh", "role": "extension", "contact": "+919823099881"},
+            ],
+        },
+        {
+            "name": "Demo · Nashik",
+            "district": "Nashik",
+            "crop": "potato",
+            "variety": "Kufri Jyoti",
+            "area": 2.1,
+            "soil": "Sandy Loam",
+            "irrigation": "Drip",
+            "lat": 20.00,
+            "lon": 73.79,
+            "days_ago": 44,
+            "people": [
+                {"name": "Vilas Shinde", "role": "farmer", "contact": "+919765012345"},
+                {"name": "Kavita Shinde", "role": "family", "contact": "+919765012346"},
+            ],
+        },
+        {
+            "name": "Demo · Satara",
+            "district": "Satara",
+            "crop": "pepper",
+            "variety": "Indra F1",
+            "area": 1.1,
+            "soil": "Clay Loam",
+            "irrigation": "Drip",
+            "lat": 17.69,
+            "lon": 74.00,
+            "days_ago": 28,
+            "people": [
+                {"name": "Prakash Jadhav", "role": "farmer", "contact": "+919890123456"},
+                {"name": "KVK Satara Desk", "role": "extension", "contact": "+919890123450"},
+            ],
+        },
+        {
+            "name": "Demo · Ahmednagar",
+            "district": "Ahmednagar",
+            "crop": "onion",
+            "variety": "N-53",
+            "area": 2.4,
+            "soil": "Black",
+            "irrigation": "Sprinkler",
+            "lat": 19.09,
+            "lon": 74.74,
+            "days_ago": 52,
+            "people": [
+                {"name": "Suresh Pawar", "role": "farmer", "contact": "+919850112233"},
+                {"name": "Meena Pawar", "role": "family", "contact": "+919850112234"},
+            ],
+        },
+        {
+            "name": "Demo · Kolhapur",
+            "district": "Kolhapur",
+            "crop": "okra",
+            "variety": "Arka Anamika",
+            "area": 0.9,
+            "soil": "Loam",
+            "irrigation": "Drip",
+            "lat": 16.70,
+            "lon": 74.24,
+            "days_ago": 22,
+            "people": [
+                {"name": "Anil Patil", "role": "farmer", "contact": "+919823445566"},
+                {"name": "Dr. M. Chavan", "role": "extension", "contact": "+919823445500"},
+            ],
+        },
+    ]
+
     for role_name in ("farmer", "expert"):
         account = Account(name=f"{org}-{role_name}", password=secrets.token_urlsafe(32))
         ident = add_account(s, account, role_name, org, commit=False)
@@ -166,14 +267,213 @@ def _seed_demo_workspace(s, response: Response, workspace: Literal["farmer", "ex
         elif role_name == workspace:
             selected_id = ident
         if role_name == "farmer":
-            for fname, fdist, fcrop, flat, flon in [
-                ("Demo · Pune", "Pune", "tomato", 18.52, 73.86),
-                ("Demo · Nashik", "Nashik", "potato", 20.00, 73.79),
-                ("Demo · Satara", "Satara", "pepper", 17.69, 74.00),
-            ]:
-                farm_id = s.execute(farms.insert().values(owner=ident, name=fname, district=fdist,
-                    area=1.2, soil="Loam", irrigation="Drip", lat=flat, lon=flon)).inserted_primary_key[0]
-                plant(s, farm_id, Planting(crop=fcrop, sown=today()))
+            farmer_id = ident
+            for item in demo_farms:
+                sown_d = (today_d - timedelta(days=item["days_ago"])).isoformat()
+                farm_id = s.execute(
+                    farms.insert().values(
+                        owner=ident,
+                        name=item["name"],
+                        district=item["district"],
+                        area=item["area"],
+                        soil=item["soil"],
+                        irrigation=item["irrigation"],
+                        lat=item["lat"],
+                        lon=item["lon"],
+                        people=item["people"],
+                    )
+                ).inserted_primary_key[0]
+                cyc_id = plant(s, farm_id, Planting(crop=item["crop"], variety=item["variety"], sown=sown_d))
+                seeded_farms.append((farm_id, cyc_id, item["crop"]))
+
+    if seeded_farms and farmer_id is not None:
+        first_fid, first_cid, _ = seeded_farms[0]
+        second_fid, second_cid, _ = seeded_farms[1]
+        third_fid, third_cid, _ = seeded_farms[2]
+
+        # Seed confirmed soil reports
+        for fid, ph, n_val, p_val, k_val, oc in [
+            (first_fid, 6.6, 215.0, 24.0, 280.0, 0.68),
+            (second_fid, 6.2, 185.0, 19.0, 240.0, 0.54),
+            (third_fid, 6.8, 240.0, 28.0, 310.0, 0.72),
+        ]:
+            s.execute(
+                soil_reports.insert().values(
+                    farm_id=fid,
+                    source="Demo Soil Health Card (Lab Verified)",
+                    document=b"",
+                    mime="application/json",
+                    confirmed=True,
+                    measured=today_d,
+                    values=[
+                        {"parameter": "pH", "value": ph, "unit": "pH"},
+                        {"parameter": "Nitrogen (N)", "value": n_val, "unit": "kg/ha"},
+                        {"parameter": "Phosphorus (P)", "value": p_val, "unit": "kg/ha"},
+                        {"parameter": "Potassium (K)", "value": k_val, "unit": "kg/ha"},
+                        {"parameter": "Organic Carbon", "value": oc, "unit": "%"},
+                    ],
+                    created=now_ts - 86400,
+                )
+            )
+
+        # Seed voice/field diary notes
+        s.execute(
+            field_notes.insert().values(
+                farm_id=first_fid,
+                request_id=f"demo-note-{secrets.token_hex(6)}",
+                kind="irrigation",
+                note="Ran drip lateral for 45 mins in morning; soil moisture looks even.",
+                occurred=today_d - timedelta(days=1),
+                created=now_ts - 86400,
+            )
+        )
+        s.execute(
+            field_notes.insert().values(
+                farm_id=second_fid,
+                request_id=f"demo-note-{secrets.token_hex(6)}",
+                kind="scouting",
+                note="Checked lower potato leaves near east bund; mild spotting observed.",
+                occurred=today_d,
+                created=now_ts - 3600,
+            )
+        )
+
+        # Seed actionable alerts + 1 pending weather calendar revision
+        s.execute(
+            farm_alerts.insert().values(
+                farm_id=first_fid,
+                kind="irrigation",
+                severity="warn",
+                dedup_key=f"demo-alert-{first_fid}",
+                title="Vegetable flowering moisture check",
+                message="Tomato Plot is entering flowering/fruiting transition. Keep drip intervals steady and avoid midday foliar spray.",
+                payload={"crop": "tomato", "stage": "flowering"},
+                created=now_ts - 7200,
+                read=False,
+            )
+        )
+        first_action_id = s.execute(
+            select(actions.c.id).where(actions.c.farm_id == first_fid).limit(1)
+        ).scalar()
+        if first_action_id:
+            s.execute(
+                calendar_revisions.insert().values(
+                    farm_id=first_fid,
+                    action_id=first_action_id,
+                    original_due=today_d + timedelta(days=1),
+                    updated_due=today_d + timedelta(days=3),
+                    reason="Forecast rain window (>12 mm) detected — shift scheduled irrigation by +2 days to avoid waterlogging.",
+                    evidence={"rain_mm": 14.2, "source": "demo_weather_rule"},
+                    confirmed=False,
+                    created=now_ts - 5400,
+                )
+            )
+
+        # Seed 1 expert-validated case + 1 pending triage case
+        s.execute(
+            cases.insert().values(
+                farm_id=first_fid,
+                cycle_id=first_cid,
+                image=b"",
+                note="Demo sample — lower leaf yellowing check on tomato",
+                screening={
+                    "source": "demo_seed",
+                    "status": "preliminary",
+                    "label": "Tomato___Early_blight",
+                    "confidence": 0.89,
+                    "threshold": 0.85,
+                    "version": "ConCaPlant-d76fe187",
+                },
+                created=now_ts - 43200,
+                reply="Remove affected lower leaves, improve canopy airflow, and monitor before next drip cycle.",
+                reviewer=expert_name,
+                read=False,
+                priority="normal",
+                validation_status="accepted",
+                validation_notes="Confirmed early blight symptoms on older basal foliage; cultural sanitation prioritized.",
+                supporting_sources="https://www.fao.org/4/X0490E/x0490e00.htm",
+                reviewed_at=now_ts - 21600,
+            )
+        )
+        s.execute(
+            cases.insert().values(
+                farm_id=second_fid,
+                cycle_id=second_cid,
+                image=b"",
+                note="Demo sample — potato leaf spot triage awaiting expert review",
+                screening={
+                    "source": "demo_seed",
+                    "status": "preliminary",
+                    "label": "Potato___Early_blight",
+                    "confidence": 0.87,
+                    "threshold": 0.85,
+                    "version": "ConCaPlant-d76fe187",
+                },
+                created=now_ts - 1800,
+                reply=None,
+                reviewer=None,
+                read=False,
+                priority="high",
+            )
+        )
+
+        # Seed PS 03 engagement, comprehension, and self-reported impact telemetry
+        for fid in (first_fid, second_fid, third_fid):
+            s.execute(
+                advisory_events.insert().values(
+                    farm_id=fid,
+                    user_id=farmer_id,
+                    kind="opened",
+                    channel="app",
+                    locale="en",
+                    created=now_ts - 10800,
+                )
+            )
+        s.execute(
+            advisory_events.insert().values(
+                farm_id=first_fid,
+                user_id=farmer_id,
+                kind="audio_played",
+                channel="voice",
+                locale="en",
+                created=now_ts - 9000,
+            )
+        )
+        s.execute(
+            comprehension_responses.insert().values(
+                farm_id=first_fid,
+                user_id=farmer_id,
+                understood=True,
+                next_action_choice="Inspect drip emitters and prune lower tomato leaves",
+                needs_repeat=False,
+                channel="text",
+                locale="en",
+                created=now_ts - 6000,
+            )
+        )
+        s.execute(
+            impact_ledger.insert().values(
+                farm_id=first_fid,
+                category="input_savings",
+                classification="self_reported",
+                value=850.0,
+                unit="INR",
+                methodology="Self-reported drip scheduling & early blight sanitation savings",
+                evidence={
+                    "baseline_water_litres": 8200.0,
+                    "current_water_litres": 6750.0,
+                    "water_saved_litres": 1450.0,
+                    "baseline_fertilizer_cost_inr": 3200.0,
+                    "current_fertilizer_cost_inr": 2600.0,
+                    "baseline_pesticide_cost_inr": 1800.0,
+                    "current_pesticide_cost_inr": 1550.0,
+                    "observed_damage_pct": 4.0,
+                    "estimated_avoided_loss_inr": 4200.0,
+                },
+                created=now_ts - 3600,
+            )
+        )
+
     if not demo_cookies and selected_id is not None:
         issue(s, selected_id, response, cookie="km_session", commit=False)
     s.commit()
@@ -212,6 +512,19 @@ def add_farm(data: Farm, u=Depends(current), s=Depends(db)):
     record_event(s, ident, u, "farm_registered", ident)
     s.commit()
     return {"id": ident}
+
+
+@api.post(P + "/farms/{fid}/people", status_code=201)
+def add_farm_person(fid: int, data: FarmPerson, u=Depends(current), s=Depends(db)):
+    farm = get_farm(s, u, fid)
+    existing = list(farm.get("people") or [])
+    if len(existing) >= 12:
+        raise HTTPException(400, "Maximum 12 people per farm")
+    existing.append(data.model_dump())
+    s.execute(update(farms).where(farms.c.id == fid).values(people=existing))
+    record_event(s, fid, u, "person_added", fid)
+    s.commit()
+    return {"people": existing}
 
 
 @api.post(P + "/farms/{fid}/cycles", status_code=201)

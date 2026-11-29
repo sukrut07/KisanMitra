@@ -269,7 +269,7 @@ def test_rotation_knowledge_impact_voice_and_public_summary(clients):
 
     # Public summary works without auth
     pub = farmer_a.get("public/models-summary").json()
-    assert len(pub["crops"]) == 8
+    assert len(pub["crops"]) >= 26
 
 
 def test_sse_stream_and_expert_follow_up(clients):

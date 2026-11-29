@@ -63,7 +63,7 @@ def test_demo_preview_and_firebase_auth_and_expert_observation(tmp_path, monkeyp
         assert preview.status_code == 200 and preview.json() == {"created": True}
         ws = client.get("workspace").json()
         assert ws["user"]["role"] == "expert"
-        assert len(ws["farms"]) == 3
+        assert len(ws["farms"]) == 5
 
         # Expert can run crop disease scan on an org farm directly
         buf = BytesIO()

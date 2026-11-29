@@ -50,7 +50,7 @@ test("PS 03 full farmer-to-expert comprehension, calendar, offline sharing, vali
   const saveOffline = farmer.getByRole("button", { name: "Save advisory offline" });
   if (await saveOffline.isVisible()) await saveOffline.click();
   await expect(farmer.getByRole("button", { name: "Download summary" })).toBeVisible();
-  await expect(farmer.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
+  await expect(farmer.getByRole("link", { name: /WhatsApp/ }).first()).toBeVisible();
 
   await farmer.getByLabel("Next planned action").fill("Check drip moisture before irrigation");
   await farmer.getByRole("button", { name: "Save feedback" }).first().click();

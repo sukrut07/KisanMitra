@@ -89,8 +89,8 @@ def test_demo_mode_creates_isolated_org_and_supports_farmer_expert_roundtrip(dem
     assert f_state.status_code == 200
     f_data = f_state.json()
     assert f_data["user"]["role"] == "farmer"
-    assert len(f_data["farms"]) == 3
-    assert {c["crop"] for c in f_data["cycles"]} == {"tomato", "potato", "pepper"}
+    assert len(f_data["farms"]) == 5
+    assert {c["crop"] for c in f_data["cycles"]} == {"tomato", "potato", "pepper", "onion", "okra"}
     fid = f_data["farms"][0]["id"]
 
     # Farmer submits crop observation

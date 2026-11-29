@@ -52,12 +52,6 @@ export function HeroSection({
       </div>
 
 
-      <div className="km-specimen-tag" aria-hidden="true">
-        <span>{h.specimenFig}</span>
-        <strong>{h.specimenTitle}</strong>
-        <small>{h.specimenSub}</small>
-      </div>
-
       <div className="km-hero-bottom">
         <div className="km-hero-headline">
           <h2>

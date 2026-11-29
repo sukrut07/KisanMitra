@@ -10,6 +10,7 @@ import {
   CloudRain,
   CloudSun,
   Droplets,
+  FileText,
   Layers,
   MapPin,
   RotateCcw,
@@ -17,10 +18,22 @@ import {
   ShieldCheck,
   Sprout,
   Thermometer,
+  UserPlus,
   Wind,
 } from "lucide-react";
-import { api, type Farm, type State, type Weather } from "../../app/types";
+import {
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+} from "recharts";
+import { api, type Farm, type FarmPerson, type State, type Weather } from "../../app/types";
 import type { Translate } from "../../app/panels";
+import { FarmPeopleStrip, PersonRoleIcon, personRoleLabel } from "../shared/PeopleIcons";
+import { downloadNativeFarmDocument } from "../../lib/native-report";
 import { EmptyState, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 
 const Map = dynamic(() => import("./LeafletMap"), { ssr: false });
@@ -34,15 +47,22 @@ export function Overview({
   locale,
   onFarm,
   onNavigate,
+  onRefresh,
 }: {
   state: State;
   t: Translate;
   locale: string;
   onFarm: (id: number) => void;
   onNavigate: (tab: string) => void;
+  onRefresh?: () => Promise<void>;
 }) {
   const [district, setDistrict] = useState("");
   const [crop, setCrop] = useState("");
+  const [personFarmId, setPersonFarmId] = useState<number>(state.farms[0]?.id || 0);
+  const [personName, setPersonName] = useState("");
+  const [personRole, setPersonRole] = useState<FarmPerson["role"]>("farmer");
+  const [personContact, setPersonContact] = useState("");
+  const [addingPerson, setAddingPerson] = useState(false);
 
   const farms = useMemo(
     () =>
@@ -102,6 +122,24 @@ export function Overview({
 
   const recentEvents = state.events.filter((e) => ids.has(e.farm_id)).slice(0, 4);
   const totalArea = Number(farms.reduce((n, f) => n + f.area, 0).toFixed(1));
+
+  const soilCoveredFarms = new Set((state.soil_reports || []).filter((r) => ids.has(r.farm_id)).map((r) => r.farm_id)).size;
+  const soilCoveragePct = farms.length ? Math.round((soilCoveredFarms / farms.length) * 100) : 0;
+  const healthyRatioPct = cases.length ? Math.round((healthyScans / cases.length) * 100) : 100;
+  const expertReviewPct = cases.length ? Math.round((reviewed / cases.length) * 100) : 100;
+  const peopleCoveredFarms = farms.filter((f) => (f.people || []).length > 0).length;
+  const peopleCoveragePct = farms.length ? Math.round((peopleCoveredFarms / farms.length) * 100) : 0;
+  const diaryCoveredFarms = new Set((state.diary || []).filter((d) => ids.has(d.farm_id)).map((d) => d.farm_id)).size;
+  const diaryCoveragePct = farms.length ? Math.round((diaryCoveredFarms / farms.length) * 100) : 0;
+
+  const spiderData = [
+    { axis: t("soil"), score: soilCoveragePct },
+    { axis: t("timelyActionRate"), score: actionRatePct },
+    { axis: t("healthyFlag"), score: healthyRatioPct },
+    { axis: t("expertVerifiedCount"), score: expertReviewPct },
+    { axis: t("farmPeopleTitle"), score: peopleCoveragePct },
+    { axis: t("diary"), score: diaryCoveragePct },
+  ];
 
   return (
     <div className="km-overview">
@@ -257,6 +295,130 @@ export function Overview({
             </button>
           </SectionCard>
         </div>
+      </div>
+
+      <div className="km-overview-bottom">
+        <SectionCard title={t("spiderChartTitle")} subtitle={t("spiderChartSub")} eyebrow={t("intel")}>
+          <div style={{ width: "100%", height: 260 }}>
+            <ResponsiveContainer>
+              <RadarChart data={spiderData}>
+                <PolarGrid stroke="#cfe0c6" />
+                <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "#2e3a2e" }} />
+                <PolarRadiusAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
+                <Tooltip />
+                <Radar
+                  name={t("intel")}
+                  dataKey="score"
+                  stroke="#285d11"
+                  fill="#c6f2a2"
+                  fillOpacity={0.62}
+                />
+              </RadarChart>
+            </ResponsiveContainer>
+          </div>
+        </SectionCard>
+
+        <SectionCard title={t("farmPeopleTitle")} eyebrow={t("yourNetwork")}>
+          <div style={{ display: "grid", gap: "0.75rem" }}>
+            {farms.slice(0, 4).map((f) => (
+              <div
+                key={f.id}
+                style={{
+                  padding: "0.65rem 0.75rem",
+                  borderRadius: "10px",
+                  border: "1px solid var(--border, #d8d5c7)",
+                  display: "grid",
+                  gap: "0.4rem",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                  <strong>{f.name} · {f.district}</strong>
+                  <button
+                    type="button"
+                    className="secondary"
+                    style={{ fontSize: "0.78rem", padding: "0.3rem 0.6rem" }}
+                    onClick={() =>
+                      downloadNativeFarmDocument({
+                        locale,
+                        t,
+                        farm: f,
+                        adviceText: `${f.name} (${f.district}) · ${f.soil} · ${f.irrigation}`,
+                      })
+                    }
+                  >
+                    <FileText size={13} /> {t("downloadNativeDoc")}
+                  </button>
+                </div>
+                <FarmPeopleStrip people={f.people} t={t} />
+              </div>
+            ))}
+
+            {farms.length > 0 && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const targetFarm = personFarmId || farms[0].id;
+                  if (!personName.trim() || !targetFarm) return;
+                  setAddingPerson(true);
+                  try {
+                    await api(`/farms/${targetFarm}/people`, {
+                      name: personName.trim(),
+                      role: personRole,
+                      contact: personContact.trim(),
+                    });
+                    setPersonName("");
+                    setPersonContact("");
+                    if (onRefresh) await onRefresh();
+                  } finally {
+                    setAddingPerson(false);
+                  }
+                }}
+                style={{ display: "grid", gap: "0.5rem", paddingTop: "0.35rem", borderTop: "1px dashed var(--border, #d8d5c7)" }}
+              >
+                <small style={{ fontWeight: 600 }}>{t("addRegisteredPerson")}</small>
+                <div className="km-people-inputs">
+                  <select
+                    aria-label={t("farm")}
+                    value={personFarmId || farms[0]?.id}
+                    onChange={(e) => setPersonFarmId(Number(e.target.value))}
+                  >
+                    {farms.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label={t("personRole")}
+                    value={personRole}
+                    onChange={(e) => setPersonRole(e.target.value as FarmPerson["role"])}
+                  >
+                    <option value="farmer">{personRoleLabel("farmer", t)}</option>
+                    <option value="family">{personRoleLabel("family", t)}</option>
+                    <option value="extension">{personRoleLabel("extension", t)}</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder={t("personName")}
+                    value={personName}
+                    onChange={(e) => setPersonName(e.target.value)}
+                    required
+                    minLength={2}
+                  />
+                  <input
+                    type="text"
+                    placeholder={t("personContact")}
+                    value={personContact}
+                    onChange={(e) => setPersonContact(e.target.value)}
+                  />
+                  <button type="submit" disabled={addingPerson}>
+                    <UserPlus size={14} /> {t("addPersonBtn")}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </SectionCard>
       </div>
 
       <div className="km-overview-bottom">
