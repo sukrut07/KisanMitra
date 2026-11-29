@@ -41,7 +41,12 @@ export default function LeafletMap({
         ? [farms[0].lat, farms[0].lon]
         : [18.52, 73.86];
 
-      const map = L.map(containerRef.current, { zoomControl: true }).setView(center, 8);
+      const map = L.map(containerRef.current, {
+        zoomControl: true,
+        zoomAnimation: false,
+        fadeAnimation: false,
+        markerZoomAnimation: false,
+      }).setView(center, 8, { animate: false });
       mapRef.current = map;
 
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -82,13 +87,18 @@ export default function LeafletMap({
       });
 
       if (bounds.isValid() && (farms.length > 1 || clusters.length > 0)) {
-        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 9 });
+        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 9, animate: false });
       }
     });
 
     return () => {
       active = false;
-      mapRef.current?.remove();
+      try {
+        mapRef.current?.stop();
+        mapRef.current?.remove();
+      } catch {
+        // Ignore teardown race during fast route unmounts.
+      }
       mapRef.current = null;
     };
   }, [farms, clusters, onSelectFarm]);

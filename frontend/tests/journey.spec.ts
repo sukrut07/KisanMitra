@@ -261,6 +261,7 @@ test("server dictation sends a 16 kHz mono WAV when browser recognition is absen
       tone.connect(destination);
       tone.start();
       await context.resume();
+      (window as unknown as { __kmTestAudio?: unknown }).__kmTestAudio = { context, tone, destination };
       return destination.stream;
     };
   });

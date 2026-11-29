@@ -76,7 +76,9 @@ export function VoiceRecorder({ locale, t, onTranscript }: {
       const stop = () => { if (recorder.state !== "inactive") recorder.stop(); };
       const timer = window.setTimeout(stop, 60000);
       controls.current = { stop, cancel: () => { clearTimeout(timer); stop(); release(); } };
-      recorder.ondataavailable = (event) => chunks.push(event.data);
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
       recorder.onerror = () => {
         clearTimeout(timer);
         release();
@@ -88,7 +90,9 @@ export function VoiceRecorder({ locale, t, onTranscript }: {
         if (!active()) return;
         setPhase("waiting");
         try {
-          const wav = await speechWav(new Blob(chunks, { type: recorder.mimeType }));
+          const recording = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+          if (recording.size === 0) throw new Error();
+          const wav = await speechWav(recording);
           if (!active()) return;
           const form = new FormData();
           form.set("audio", wav, "speech.wav");
@@ -100,7 +104,7 @@ export function VoiceRecorder({ locale, t, onTranscript }: {
           if (active()) setError(t("speechError"));
         } finally { done(); }
       };
-      recorder.start(150);
+      recorder.start();
       setPhase("recording");
     } catch (cause) {
       if (active()) {
