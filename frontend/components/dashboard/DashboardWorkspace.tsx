@@ -41,6 +41,7 @@ import { AuthShell } from "../shared/AuthShell";
 import { LanguageOptions } from "../shared/LanguageOptions";
 import { BrandMark } from "../BrandMark";
 import { FarmDetailTwin } from "./FarmDetailTwin";
+import { ConnectCamera } from "../mobile-connect/ConnectCamera";
 import { CropHealthAnalytics } from "../crop-intelligence/CropHealthAnalytics";
 import type { ClusterCircle } from "./LeafletMap";
 
@@ -255,6 +256,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                   {formatAccountTag(state.user.org, t("demoLabel"))}
                 </small>
                 <h1>{t(tab === "overview" ? "intel" : tab)}</h1>
+                {state.user.role === "expert" && ["overview","cropHealth","cases"].includes(tab) && <ConnectCamera state={state} locale={locale} />}
               </div>
             </div>
 

@@ -14,6 +14,7 @@ export function ScreeningResults({
   locale,
   t,
   expert = false,
+  browserOnly = false,
   update,
   onScanAgain,
   onJumpToHistory,
@@ -25,6 +26,7 @@ export function ScreeningResults({
   locale: string;
   t: Translate;
   expert?: boolean;
+  browserOnly?: boolean;
   update?: Submit;
   onScanAgain?: () => void;
   onJumpToHistory?: () => void;
@@ -117,12 +119,13 @@ export function ScreeningResults({
 
           {scr.limitations && <small className="km-limitations-note">{scr.limitations}</small>}
 
+          <SpeechPlaybackButton browserOnly={browserOnly} text={[t(status), condLabel, t("expertEscalationNotice")].filter(Boolean).join(". ")} locale={locale} t={t} />
           {caseItem.reply && (
             <aside>
               <b>{caseItem.reviewer || t("review")}</b>
               <p>{caseItem.reply}</p>
               <div className="buttons">
-                <SpeechPlaybackButton text={caseItem.reply} locale={locale} t={t} />
+                <SpeechPlaybackButton browserOnly={browserOnly} text={caseItem.reply} locale={locale} t={t} />
                 {!expert && !caseItem.read && update && (
                   <button
                     type="button"

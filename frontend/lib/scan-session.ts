@@ -1,0 +1,18 @@
+import type { Case } from "../app/types";
+
+export interface PairState {
+  id: number;
+  expires: number;
+  farm_name: string;
+  crop: string;
+  status: "waiting" | "connected" | "captured" | "uploading" | "analyzing" | "completed" | "failed" | "expired" | "cancelled";
+  observation: Case | null;
+}
+
+export function mobileLink(base: string, locale: string, token: string) {
+  try {
+    const url = new URL(base);
+    if (!["http:", "https:"].includes(url.protocol) || /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(url.hostname)) return "";
+    return new URL(`/${locale}/scan#token=${encodeURIComponent(token)}`, url.origin).href;
+  } catch { return ""; }
+}

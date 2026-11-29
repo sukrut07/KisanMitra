@@ -277,3 +277,16 @@ def record_event(s, fid, user, kind, reference):
             created=int(time.time()),
         )
     )
+
+scan_sessions = Table(
+    "scan_sessions", metadata, key(), ref("owner", "users"), ref("farm_id", "farms"),
+    ref("cycle_id", "cycles"), Column("org", String(80), nullable=False),
+    Column("token_digest", String(64), unique=True), Column("code_digest", String(64), unique=True),
+    Column("mobile_digest", String(64), unique=True), Column("status", String(16), nullable=False),
+    Column("created", Integer, nullable=False), Column("expires", Integer, nullable=False),
+    Column("claimed", Integer), Column("observation_id", Integer, ForeignKey("cases.id"), unique=True),
+)
+scan_attempts = Table(
+    "scan_attempts", metadata, Column("bucket", String(100), primary_key=True),
+    Column("minute", Integer, nullable=False), Column("attempts", Integer, nullable=False),
+)

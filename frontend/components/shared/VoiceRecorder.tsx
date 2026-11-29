@@ -15,10 +15,11 @@ interface Recognition {
   onend(): void;
 }
 
-export function VoiceRecorder({ locale, t, onTranscript }: {
+export function VoiceRecorder({ locale, t, onTranscript, browserOnly = false }: {
   locale: string;
   t: Translate;
   onTranscript: (text: string) => void;
+  browserOnly?: boolean;
 }) {
   const [phase, setPhase] = useState<"idle" | "waiting" | "recording">("idle");
   const [error, setError] = useState("");
@@ -64,6 +65,7 @@ export function VoiceRecorder({ locale, t, onTranscript }: {
         recognizer.start();
         return;
       }
+      if (browserOnly) throw new Error();
       const status = await api<{ bhashini_configured: boolean; available_tasks?: string[] }>("/voice/status?language=" + locale);
       if (!active()) return;
       if (!status.bhashini_configured || (status.available_tasks && !status.available_tasks.includes("asr")) || !window.MediaRecorder || !navigator.mediaDevices) throw new Error();

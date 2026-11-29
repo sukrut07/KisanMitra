@@ -311,6 +311,12 @@ def observe(
         for view, f in (("plant", plant_photo), ("detail", detail_photo), ("field", field_photo))
         if f
     ]
+    result = save_observation(s, fid, cycle, image, note, additional, u)
+    s.commit()
+    return result
+
+
+def save_observation(s, fid, cycle, image, note, additional, u):
     screening = intelligence.screen(image, cycle["crop"])
     ident = s.execute(
         cases.insert().values(
@@ -338,7 +344,6 @@ def observe(
             payload={"case_id": ident, "screening": screening},
         )
     record_event(s, fid, u, "observe", ident)
-    s.commit()
     return {"id": ident, "screening": screening}
 
 
@@ -453,3 +458,6 @@ def case_attachment(cid: int, pid: int, u=Depends(current), s=Depends(db)):
     return Response(
         image, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"}
     )
+
+from .scan_sessions import mount_scan_sessions
+mount_scan_sessions(api, get_farm, save_observation)

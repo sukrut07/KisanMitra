@@ -12,6 +12,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    public_app_url: str = ""
     demo_mode: bool = False
     demo_database_url: str = "sqlite:///kisanmitra-demo.db"
     database_url: str = "sqlite:///kisanmitra.db"

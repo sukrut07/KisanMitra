@@ -32,7 +32,7 @@ export function formatScreeningLabel(rawSlug: string | undefined, t: Translate):
   const cropLabel = cropPart ? t(cropPart) : "";
   if (!condRaw) return rawSlug;
   const normalized = CONDITION_MAP[condRaw.toLowerCase()] || condRaw.replace(/\b\w/g, (ch) => ch.toUpperCase());
-  return cropLabel ? `${cropLabel} — ${normalized}` : normalized;
+  return cropLabel ? `${cropLabel} — ${t(normalized)}` : t(normalized);
 }
 
 export async function loadDemoCrops(): Promise<DemoCropSample[]> {
