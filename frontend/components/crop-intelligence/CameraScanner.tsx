@@ -1,6 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Camera, Flashlight, Maximize2, RefreshCw, RotateCcw, SwitchCamera, ZoomIn } from "lucide-react";
+import {
+  Camera,
+  Flashlight,
+  Maximize2,
+  RefreshCw,
+  RotateCcw,
+  Smartphone,
+  SwitchCamera,
+  ZoomIn,
+} from "lucide-react";
 import { useCamera } from "../../hooks/useCamera";
 import type { Translate } from "../../app/panels";
 
@@ -22,14 +31,27 @@ export function CameraScanner({
   const cam = useCamera();
   const [expanded, setExpanded] = useState(false);
 
-  useEffect(() => { if (selectedFile) cam.stop(); }, [selectedFile, cam.stop]);
+  useEffect(() => {
+    if (selectedFile) cam.stop();
+  }, [selectedFile, cam.stop]);
+
+  const errorText =
+    cam.errorCode === "denied"
+      ? t("cameraDeniedHint")
+      : cam.errorCode === "https_required"
+        ? t("cameraHttpsHint")
+        : cam.errorCode === "no_device"
+          ? t("cameraUnavailableHint")
+          : cam.errorCode === "in_use"
+            ? t("cameraInUseHint")
+            : cam.errorDetail || t("cameraQualityTips");
 
   return (
     <div className={`km-camera-box ${expanded ? "is-fullscreen" : ""}`}>
       {selectedFile && previewUrl ? (
         <div className="km-captured-preview">
           <img src={previewUrl} alt={t("photo")} className="km-camera-still" />
-          <div className="buttons">
+          <div className="buttons km-captured-actions">
             <button
               type="button"
               className="secondary"
@@ -48,21 +70,39 @@ export function CameraScanner({
             <video ref={cam.videoRef} playsInline muted autoPlay className="km-camera-video" />
             {cam.status === "active" && (
               <div className="km-camera-reticle" aria-hidden="true">
+                <i className="km-reticle-corner tl" />
+                <i className="km-reticle-corner tr" />
+                <i className="km-reticle-corner bl" />
+                <i className="km-reticle-corner br" />
                 <span>{t("alignLeafHint")}</span>
               </div>
             )}
             {cam.status !== "active" && (
               <div className="km-camera-overlay">
-                <Camera size={28} />
-                <p>{cam.errorDetail || t("cameraQualityTips")}</p>
-                <button
-                  type="button"
-                  onClick={() => void cam.start()}
-                  disabled={cam.status === "requesting"}
-                >
-                  <Camera size={16} />
-                  {cam.status === "requesting" ? t("loading") : t("startCamera")}
-                </button>
+                <span className="km-camera-badge" aria-hidden="true">
+                  <Camera size={24} />
+                </span>
+                <p>{errorText}</p>
+                <div className="km-camera-overlay-actions">
+                  <button
+                    type="button"
+                    onClick={() => void cam.start()}
+                    disabled={cam.status === "requesting"}
+                  >
+                    <Camera size={16} />
+                    {cam.status === "requesting" ? t("loading") : t("startCamera")}
+                  </button>
+                  <label className="km-native-cam-btn">
+                    <Smartphone size={16} />
+                    <span>{t("openDeviceCamera")}</span>
+                    <input
+                      type="file"
+                      capture="environment"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={(e) => onFallbackFile(e.target.files?.[0])}
+                    />
+                  </label>
+                </div>
               </div>
             )}
           </div>
@@ -87,11 +127,17 @@ export function CameraScanner({
                   type="button"
                   className={cam.torchOn ? "" : "secondary"}
                   onClick={() => void cam.toggleTorch()}
+                  aria-label="Flash"
                 >
                   <Flashlight size={16} />
                 </button>
               )}
-              <button type="button" className="secondary" onClick={() => setExpanded((e) => !e)}>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setExpanded((e) => !e)}
+                aria-label="Fullscreen"
+              >
                 <Maximize2 size={16} />
               </button>
               <button type="button" className="secondary" onClick={() => cam.stop()}>
@@ -117,7 +163,7 @@ export function CameraScanner({
           )}
 
           {cam.devices.length > 1 && cam.status === "active" && (
-            <label>
+            <label className="km-camera-device-select">
               {t("camera")}
               <select value={cam.activeDeviceId} onChange={(e) => void cam.selectDevice(e.target.value)}>
                 {cam.devices.map((dev, idx) => (
@@ -130,18 +176,6 @@ export function CameraScanner({
           )}
         </>
       )}
-
-      <div className="km-camera-fallback-row">
-        <label className="km-fallback-file-label">
-          {t("camera")}
-          <input
-            type="file"
-            capture="environment"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={(e) => onFallbackFile(e.target.files?.[0])}
-          />
-        </label>
-      </div>
     </div>
   );
 }

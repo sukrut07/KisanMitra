@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { formatAccountTag, workspaceUrl } from "../../app/types";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -16,8 +15,6 @@ import {
   NotebookPen,
   Settings,
   Sprout,
-  SunMoon,
-  WifiOff,
 } from "lucide-react";
 import { api, FarmTwin, State } from "../../app/types";
 import { translator } from "../../app/strings";
@@ -33,8 +30,8 @@ import { Diary, flushDiary, Soil } from "../../app/records";
 import { History } from "../../app/network";
 import { AuthShell } from "../shared/AuthShell";
 import { ConnectCamera } from "../mobile-connect/ConnectCamera";
-import { LanguageOptions } from "../shared/LanguageOptions";
-import { BrandMark } from "../BrandMark";
+import { WorkspaceHeader } from "../ui/WorkspaceHeader";
+import { EmptyState, ErrorBanner, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 import {
   clearOfflineDataOnLogout,
   offlineDb,
@@ -54,7 +51,6 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
   const [dark, theme] = useState(false);
   const [lastSynced, setLastSynced] = useState<string>("");
   const [online, setOnline] = useState(true);
-  const [isDemoMode, setIsDemoMode] = useState(false);
   const [pendingQueueCount, setPendingQueueCount] = useState(0);
   const [twinRev, setTwinRev] = useState(0);
 
@@ -92,7 +88,6 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    setIsDemoMode(Boolean(document.documentElement.dataset.demoRole));
     theme(localStorage.getItem("km-dark") === "true");
     setOnline(navigator.onLine);
     if ("serviceWorker" in navigator) {
@@ -172,58 +167,48 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
   }
 
   const unreadAlerts = (state?.alerts || []).filter((a) => !a.read);
+  const farmCases = farm ? state?.cases.filter((c) => c.farm_id === farm.id) || [] : [];
+  const pendingFarmCases = farmCases.filter((c) => !c.reply).length;
+
+  const handleLogout = () =>
+    void update(async () => {
+      const isDemo = Boolean(document.documentElement.dataset.demoRole);
+      await api("/logout", {});
+      localStorage.removeItem("km-advice");
+      await clearOfflineDataOnLogout();
+      if (isDemo) {
+        localStorage.removeItem("km-environment");
+        location.reload();
+        return;
+      }
+      setState(null);
+    });
 
   return (
     <div className="km-farmer-shell">
-      <header>
-        <Link
-          className="logo"
-          href={"/" + locale}
-          aria-label={t("home")}
-        >
-          <BrandMark />
-        </Link>
-        <div className="headtools">
-          <Link className="textbtn" href={"/" + locale}>
-            {t("home")}
-          </Link>
-          {!online && (
-            <span className="offline-pill">
-              <WifiOff size={14} /> {t("offlineMode")}
-            </span>
-          )}
-          <select
-            aria-label="Language"
-            value={locale}
-            onChange={(e) => {
-              localStorage.setItem("km-locale", e.target.value);
-              location.assign("/" + e.target.value + "/farmer");
-            }}
-          >
-            <LanguageOptions />
-          </select>
-          <button
-            className="iconbtn"
-            aria-label={t("theme")}
-            onClick={() => {
-              theme(!dark);
-              localStorage.setItem("km-dark", String(!dark));
-            }}
-          >
-            <SunMoon size={18} />
-          </button>
-        </div>
-      </header>
+      <WorkspaceHeader
+        locale={locale}
+        routeSlug="farmer"
+        t={t}
+        dark={dark}
+        onToggleTheme={() => {
+          theme(!dark);
+          localStorage.setItem("km-dark", String(!dark));
+        }}
+        user={state?.user}
+        alerts={state?.alerts}
+        online={online}
+        switchHref={`/${locale}/dashboard`}
+        switchLabel={t("dashboard")}
+        onOpenSettings={() => open("preferences")}
+        onLogout={handleLogout}
+      />
 
-      {error && (
-        <div role="alert" className="error">
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} />}
 
       {state === undefined ? (
-        <main>
-          <p>{t("loading")}</p>
+        <main className="km-loading-shell">
+          <p role="status">{t("loading")}</p>
         </main>
       ) : !state ? (
         <AuthShell
@@ -255,6 +240,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                 const IconComp = Icon as typeof Home;
                 return (
                   <button
+                    type="button"
                     key={k}
                     className={tab === k ? "active" : ""}
                     onClick={() => {
@@ -263,7 +249,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                     }}
                   >
                     <IconComp size={17} />
-                    {t(k)}
+                    <span>{t(k)}</span>
                   </button>
                 );
               })}
@@ -276,23 +262,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                   {t("lastSync")}: {lastSynced}
                 </small>
               )}
-              <button
-                className="textbtn"
-                onClick={() =>
-                  update(async () => {
-                    const isDemo = Boolean(document.documentElement.dataset.demoRole);
-                    await api("/logout", {});
-                    localStorage.removeItem("km-advice");
-                    await clearOfflineDataOnLogout();
-                    if (isDemo) {
-                      localStorage.removeItem("km-environment");
-                      location.reload();
-                      return;
-                    }
-                    setState(null);
-                  })
-                }
-              >
+              <button type="button" className="textbtn" onClick={handleLogout}>
                 <LogOut size={15} />
                 {t("logout")}
               </button>
@@ -300,22 +270,26 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
           </aside>
 
           <main className="content km-farmer-content">
-            <div className="heading">
+            <div className="heading km-workspace-heading">
               <div>
                 <small>
                   <MapPin size={14} />
-                  {t("region")}
-                  {pendingQueueCount > 0 ? ` · ${pendingQueueCount} queued` : ""}
+                  {farm ? `${farm.district} · ${t("region")}` : t("region")}
+                  {pendingQueueCount > 0 ? ` · ${pendingQueueCount} ${t("queuedLabel")}` : ""}
                 </small>
                 <h1>{t(tab === "overview" ? "field" : tab)}</h1>
               </div>
               {state.user.role === "farmer" && (
-                <button onClick={() => edit("farm")}>＋ {t("add")}</button>
+                <button type="button" onClick={() => edit("farm")}>
+                  ＋ {t("add")}
+                </button>
               )}
             </div>
 
             {state.user.role !== "farmer" ? (
-              <a href={"/" + locale + "/dashboard"}>{t("wrong")} ↗</a>
+              <SectionCard>
+                <a href={`/${locale}/dashboard`}>{t("wrong")} ↗</a>
+              </SectionCard>
             ) : (
               <>
                 {form && (
@@ -328,65 +302,135 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                 )}
 
                 {farm && (
-                  <label className="farmselect">
-                    {t("my")}
-                    <select value={farm.id} onChange={(e) => select(+e.target.value)}>
-                      {state.farms.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name} · {f.district}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="km-farmer-plotbar">
+                    <label className="farmselect">
+                      {t("my")}
+                      <select value={farm.id} onChange={(e) => select(+e.target.value)}>
+                        {state.farms.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name} · {f.district}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="km-farmer-quick-actions">
+                      <button type="button" className="secondary" onClick={() => open("cases")}>
+                        <Camera size={15} /> {t("scan")}
+                      </button>
+                      <button type="button" className="secondary" onClick={() => open("diary")}>
+                        <NotebookPen size={15} /> {t("diary")}
+                      </button>
+                    </div>
+                  </div>
                 )}
 
                 {!farm && (
-                  <section>
-                    <Sprout />
-                    <p>{t("empty")}</p>
-                  </section>
+                  <SectionCard>
+                    <EmptyState icon={Sprout} message={t("empty")} />
+                  </SectionCard>
                 )}
 
                 {farm && tab === "overview" && (
-                  <>
+                  <div className="km-farmer-overview">
+                    <div className="km-farmer-stats-strip">
+                      <StatCard
+                        label={t("crop")}
+                        value={twin?.crop_stage ? t(twin.crop_stage.crop) : "—"}
+                        sublabel={
+                          twin?.crop_stage
+                            ? `${t("day")} ${twin.crop_stage.days_after_sowing} ${t("ofLabel")} ${twin.crop_stage.duration_days}`
+                            : t("noCycle")
+                        }
+                        icon={Sprout}
+                        tone="highlight"
+                      />
+                      <StatCard
+                        label={t("waterBudget")}
+                        value={
+                          twin
+                            ? `${Math.round(twin.water_budget.estimated_demand_litres).toLocaleString(locale)} L`
+                            : "—"
+                        }
+                        sublabel={
+                          twin
+                            ? `${t("logged")}: ${twin.water_budget.recorded_irrigation_litres.toLocaleString(locale)} L`
+                            : undefined
+                        }
+                        icon={Droplets}
+                      />
+                      <StatCard
+                        label={t("alerts")}
+                        value={unreadAlerts.length}
+                        sublabel={unreadAlerts.length ? t("highAttention") : t("noUnreadAlerts")}
+                        icon={Bell}
+                        tone={unreadAlerts.length > 0 ? "warn" : "default"}
+                      />
+                      <StatCard
+                        label={t("cases")}
+                        value={farmCases.length}
+                        sublabel={`${pendingFarmCases} ${t("pending")}`}
+                        icon={Camera}
+                      />
+                    </div>
+
                     {unreadAlerts.length > 0 && (
-                      <section className="alert-banner">
-                        <h2>
-                          <Bell size={18} /> {t("alerts")} ({unreadAlerts.length})
-                        </h2>
-                        {unreadAlerts.slice(0, 2).map((al) => (
-                          <aside key={al.id}>
-                            <strong>{al.title}</strong>
-                            <p>{al.message}</p>
-                            <button
-                              type="button"
-                              className="textbtn"
-                              onClick={() => update(() => api(`/alerts/${al.id}/read`, {}))}
-                            >
-                              {t("read")}
-                            </button>
-                          </aside>
-                        ))}
-                      </section>
+                      <SectionCard
+                        title={`${t("alerts")} (${unreadAlerts.length})`}
+                        tone="tint"
+                        className="alert-banner"
+                        action={
+                          <StatusBadge tone="warning" dot>
+                            {t("highAttention")}
+                          </StatusBadge>
+                        }
+                      >
+                        <div className="km-alert-grid">
+                          {unreadAlerts.slice(0, 2).map((al) => (
+                            <aside key={al.id} className="km-alert-card">
+                              <div>
+                                <strong>{al.title}</strong>
+                                <p>{al.message}</p>
+                              </div>
+                              <button
+                                type="button"
+                                className="secondary"
+                                onClick={() => update(() => api(`/alerts/${al.id}/read`, {}))}
+                              >
+                                {t("read")}
+                              </button>
+                            </aside>
+                          ))}
+                        </div>
+                      </SectionCard>
                     )}
 
                     <div className="columns">
                       <Climate key={farm.id} t={t} farm={farm} />
-                      <section>
-                        <h2>
-                          <Sprout />
-                          {t("crop")}
-                        </h2>
+                      <SectionCard
+                        title={t("crop")}
+                        eyebrow={farm.name}
+                        action={
+                          <button type="button" className="secondary" onClick={() => edit("cycle")}>
+                            {t("cycle")}
+                          </button>
+                        }
+                      >
                         {twin?.crop_stage && (
-                          <aside>
-                            <strong>
-                              {t(twin.crop_stage.crop)} · {twin.crop_stage.stage}
-                            </strong>
+                          <div className="km-stage-card">
+                            <div className="km-stage-head">
+                              <strong>
+                                {t(twin.crop_stage.crop)} · {twin.crop_stage.stage}
+                              </strong>
+                              <StatusBadge tone="healthy">Kc {twin.crop_stage.kc}</StatusBadge>
+                            </div>
                             <small>
-                              Day {twin.crop_stage.days_after_sowing} / {twin.crop_stage.duration_days} · Kc{" "}
-                              {twin.crop_stage.kc}
+                              {t("day")} {twin.crop_stage.days_after_sowing} {t("ofLabel")}{" "}
+                              {twin.crop_stage.duration_days}
                             </small>
-                          </aside>
+                            <div className="km-stage-progress" aria-hidden="true">
+                              <div style={{ width: `${Math.min(100, Math.max(4, twin.crop_stage.progress_pct))}%` }} />
+                            </div>
+                          </div>
                         )}
                         {state.cycles
                           .filter((c) => c.farm_id === farm.id)
@@ -400,67 +444,65 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                               </small>
                             </article>
                           ))}
-                        <button className="secondary" onClick={() => edit("cycle")}>
-                          {t("cycle")}
-                        </button>
-                      </section>
+                      </SectionCard>
                     </div>
 
                     <Ask key={farm.id} t={t} farm={farm} locale={locale} update={update} />
 
-                    <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={1} />
-                  </>
+                    <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={2} />
+                  </div>
                 )}
 
                 {farm && tab === "myFarm" && (
-                  <section>
-                    <h2>
-                      <Sprout /> {farm.name}
-                    </h2>
-                    <div className="stats" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
-                      <div>
-                        <small>{t("area")}</small>
-                        <strong>{farm.area}</strong>
-                      </div>
-                      <div>
-                        <small>{t("soil")}</small>
-                        <strong>{farm.soil}</strong>
-                      </div>
+                  <SectionCard title={farm.name} eyebrow={farm.district}>
+                    <div className="stats" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
+                      <StatCard label={t("area")} value={`${farm.area} ${t("acresUnit")}`} icon={Layers} />
+                      <StatCard label={t("soil")} value={farm.soil} icon={FlaskConical} />
+                      <StatCard label={t("irrigation")} value={farm.irrigation} icon={Droplets} />
                     </div>
                     {twin && (
                       <aside>
                         <b>{t("waterBudget")}</b>
                         <p>
-                          {t("demand")}: {twin.water_budget.estimated_demand_litres.toLocaleString()} L · {t("logged")}:{" "}
-                          {twin.water_budget.recorded_irrigation_litres.toLocaleString()} L
+                          {t("demand")}: {twin.water_budget.estimated_demand_litres.toLocaleString(locale)} L ·{" "}
+                          {t("logged")}: {twin.water_budget.recorded_irrigation_litres.toLocaleString(locale)} L
                         </p>
                       </aside>
                     )}
                     <div className="buttons">
-                      <button className="secondary" onClick={() => open("diary")}>
+                      <button type="button" className="secondary" onClick={() => open("diary")}>
                         <NotebookPen size={16} /> {t("diary")}
                       </button>
-                      <button className="secondary" onClick={() => open("soilCard")}>
+                      <button type="button" className="secondary" onClick={() => open("soilCard")}>
                         <FlaskConical size={16} /> {t("soilCard")}
                       </button>
-                      <button className="secondary" onClick={() => open("water")}>
+                      <button type="button" className="secondary" onClick={() => open("water")}>
                         <Droplets size={16} /> {t("water")}
                       </button>
                     </div>
-                  </section>
+                  </SectionCard>
                 )}
 
-                {tab === "cases" && <ConnectCamera state={state} locale={locale} />}
                 {tab === "cases" && (
-                  <Observations
-                    t={t}
-                    state={state}
-                    id={farm?.id}
-                    expert={false}
-                    update={update}
-                    locale={locale}
-                    onSelectFarm={(fid) => select(fid)}
-                  />
+                  <div className="km-stack">
+                    <Observations
+                      t={t}
+                      state={state}
+                      id={farm?.id}
+                      expert={false}
+                      update={update}
+                      locale={locale}
+                      onSelectFarm={(fid) => select(fid)}
+                    />
+                    <SectionCard
+                      title={t("connectCamera")}
+                      eyebrow={t("fieldCompanion")}
+                      tone="tint"
+                    >
+                      <p className="km-card-subtitle">{t("scanEntryHelp")}</p>
+                      <ConnectCamera state={state} locale={locale} />
+                    </SectionCard>
+                  </div>
                 )}
 
                 {farm && tab === "water" && (
@@ -476,13 +518,10 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                 )}
 
                 {farm && tab === "calendar" && (
-                  <>
+                  <div className="km-stack">
                     <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={1} />
                     {(state.revisions || []).filter((r) => r.farm_id === farm.id).length > 0 && (
-                      <section>
-                        <h2>
-                          <CalendarDays /> {t("reassess")}
-                        </h2>
+                      <SectionCard title={t("reassess")}>
                         {(state.revisions || [])
                           .filter((r) => r.farm_id === farm.id)
                           .map((rev) => (
@@ -493,6 +532,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                               <p>{rev.reason}</p>
                               {!rev.confirmed && (
                                 <button
+                                  type="button"
                                   className="secondary"
                                   onClick={() => update(() => api(`/calendar/revisions/${rev.id}/confirm`, {}))}
                                 >
@@ -501,18 +541,15 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                               )}
                             </article>
                           ))}
-                      </section>
+                      </SectionCard>
                     )}
-                  </>
+                  </div>
                 )}
 
                 {tab === "alerts" && (
-                  <section>
-                    <h2>
-                      <Bell /> {t("alerts")}
-                    </h2>
+                  <SectionCard title={t("alerts")}>
                     {!(state.alerts || []).length ? (
-                      <p>{t("noRecords")}</p>
+                      <EmptyState icon={Bell} message={t("noRecords")} />
                     ) : (
                       (state.alerts || []).map((al) => (
                         <article key={al.id}>
@@ -523,6 +560,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                           <p>{al.message}</p>
                           {!al.read && (
                             <button
+                              type="button"
                               className="secondary"
                               onClick={() => update(() => api(`/alerts/${al.id}/read`, {}))}
                             >
@@ -532,7 +570,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                         </article>
                       ))
                     )}
-                  </section>
+                  </SectionCard>
                 )}
 
                 {farm && tab === "history" && <History state={state} t={t} id={farm.id} />}
@@ -545,23 +583,23 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
           </main>
 
           <nav className="km-bottom-nav" aria-label="Mobile Primary Navigation">
-            <button className={tab === "overview" ? "active" : ""} onClick={() => open("overview")}>
+            <button type="button" className={tab === "overview" ? "active" : ""} onClick={() => open("overview")}>
               <Home size={18} />
               <span>{t("home")}</span>
             </button>
-            <button className={tab === "myFarm" ? "active" : ""} onClick={() => open("myFarm")}>
+            <button type="button" className={tab === "myFarm" ? "active" : ""} onClick={() => open("myFarm")}>
               <Sprout size={18} />
               <span>{t("myFarm")}</span>
             </button>
-            <button className={tab === "cases" ? "active" : ""} onClick={() => open("cases")}>
+            <button type="button" className={tab === "cases" ? "active" : ""} onClick={() => open("cases")}>
               <Camera size={18} />
               <span>{t("scan")}</span>
             </button>
-            <button className={tab === "calendar" ? "active" : ""} onClick={() => open("calendar")}>
+            <button type="button" className={tab === "calendar" ? "active" : ""} onClick={() => open("calendar")}>
               <CalendarDays size={18} />
               <span>{t("calendar")}</span>
             </button>
-            <button className={tab === "diary" ? "active" : ""} onClick={() => open("diary")}>
+            <button type="button" className={tab === "diary" ? "active" : ""} onClick={() => open("diary")}>
               <MessagesSquare size={18} />
               <span>{t("diary")}</span>
             </button>
@@ -595,10 +633,7 @@ function FarmerPreferences({
   }, []);
 
   return (
-    <section>
-      <h2>
-        <Settings /> {t("preferences")}
-      </h2>
+    <SectionCard title={t("preferences")}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -624,6 +659,6 @@ function FarmerPreferences({
         ))}
         <button>{t("save")}</button>
       </form>
-    </section>
+    </SectionCard>
   );
 }
