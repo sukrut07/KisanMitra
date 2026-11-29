@@ -153,12 +153,13 @@ def load_model(path):
 
 
 def screen(photo, crop):
-    path = os.getenv("VISION_MODEL_PATH")
+    from .onnx_vision import predict, resolve_vision_model_path
+
+    path = resolve_vision_model_path()
     if not path:
         return {"status": "model_unavailable"}
     if path.endswith(".onnx"):
-        from .onnx_vision import predict
-        return predict(path,photo,crop)
+        return predict(path, photo, crop)
     try:
         import torch
         from torchvision.transforms import Compose, Resize, ToTensor, Normalize

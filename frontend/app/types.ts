@@ -37,7 +37,11 @@ export type Case = {
     status: string;
     label?: string;
     confidence?: number;
+    threshold?: number;
+    inference_ms?: number;
     version?: string;
+    predicted_crop_hint?: string | null;
+    quality_warnings?: string[];
     top_candidates?: ScreeningCandidate[];
     limitations?: string;
     reason?: string;

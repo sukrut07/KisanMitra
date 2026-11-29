@@ -1,0 +1,103 @@
+{
+  "samples": [
+    {
+      "sample_id": "tomato-early-blight",
+      "crop": "tomato",
+      "expected_dataset_label": "Tomato___Early_blight",
+      "asset_path": "/demo-crops/tomato/early-blight.jpg",
+      "dataset_name": "PlantVillage (BrandonFors/Plant-Diseases-PlantVillage-Dataset, test split)",
+      "source_url": "https://huggingface.co/datasets/BrandonFors/Plant-Diseases-PlantVillage-Dataset",
+      "license": "CC BY-SA 3.0 / PlantVillage Open Access",
+      "attribution": "Mohanty et al. (2016) PlantVillage Benchmark Dataset",
+      "source_revision": "test-split"
+    },
+    {
+      "sample_id": "tomato-late-blight",
+      "crop": "tomato",
+      "expected_dataset_label": "Tomato___Late_blight",
+      "asset_path": "/demo-crops/tomato/late-blight.jpg",
+      "dataset_name": "PlantVillage (BrandonFors/Plant-Diseases-PlantVillage-Dataset, test split)",
+      "source_url": "https://huggingface.co/datasets/BrandonFors/Plant-Diseases-PlantVillage-Dataset",
+      "license": "CC BY-SA 3.0 / PlantVillage Open Access",
+      "attribution": "Mohanty et al. (2016) PlantVillage Benchmark Dataset",
+      "source_revision": "test-split"
+    },
+    {
+      "sample_id": "tomato-healthy",
+      "crop": "tomato",
+      "expected_dataset_label": "Tomato___healthy",
+      "asset_path": "/demo-crops/tomato/healthy.jpg",
+      "dataset_name": "PlantVillage (BrandonFors/Plant-Diseases-PlantVillage-Dataset, test split)",
+      "source_url": "https://huggingface.co/datasets/BrandonFors/Plant-Diseases-PlantVillage-Dataset",
+      "license": "CC BY-SA 3.0 / PlantVillage Open Access",
+      "attribution": "Mohanty et al. (2016) PlantVillage Benchmark Dataset",
+      "source_revision": "test-split"
+    },
+    {
+      "sample_id": "potato-early-blight",
+      "crop": "potato",
+      "expected_dataset_label": "Potato___Early_blight",
+      "asset_path": "/demo-crops/potato/early-blight.jpg",
+      "dataset_name": "PlantVillage (BrandonFors/Plant-Diseases-PlantVillage-Dataset, test split)",
+      "source_url": "https://huggingface.co/datasets/BrandonFors/Plant-Diseases-PlantVillage-Dataset",
+      "license": "CC BY-SA 3.0 / PlantVillage Open Access",
+      "attribution": "Mohanty et al. (2016) PlantVillage Benchmark Dataset",
+      "source_revision": "test-split"
+    },
+    {
+      "sample_id": "potato-late-blight",
+      "crop": "potato",
+      "expected_dataset_label": "Potato___Late_blight",
+      "asset_path": "/demo-crops/potato/late-blight.jpg",
+      "dataset_name": "PlantVillage (BrandonFors/Plant-Diseases-PlantVillage-Dataset, test split)",
+      "source_url": "https://huggingface.co/datasets/BrandonFors/Plant-Diseases-PlantVillage-Dataset",
+      "license": "CC BY-SA 3.0 / PlantVillage Open Access",
+      "attribution": "Mohanty et al. (2016) PlantVillage Benchmark Dataset",
+      "source_revision": "test-split"
+    },
+    {
+      "sample_id": "pepper-bacterial-spot",
+      "crop": "pepper",
+      "expected_dataset_label": "Pepper,_bell___Bacterial_spot",
+      "asset_path": "/demo-crops/pepper/bacterial-spot.jpg",
+      "dataset_name": "PlantVillage (BrandonFors/Plant-Diseases-PlantVillage-Dataset, test split)",
+      "source_url": "https://huggingface.co/datasets/BrandonFors/Plant-Diseases-PlantVillage-Dataset",
+      "license": "CC BY-SA 3.0 / PlantVillage Open Access",
+      "attribution": "Mohanty et al. (2016) PlantVillage Benchmark Dataset",
+      "source_revision": "test-split"
+    },
+    {
+      "sample_id": "pepper-healthy",
+      "crop": "pepper",
+      "expected_dataset_label": "Pepper,_bell___healthy",
+      "asset_path": "/demo-crops/pepper/healthy.jpg",
+      "dataset_name": "PlantVillage (BrandonFors/Plant-Diseases-PlantVillage-Dataset, test split)",
+      "source_url": "https://huggingface.co/datasets/BrandonFors/Plant-Diseases-PlantVillage-Dataset",
+      "license": "CC BY-SA 3.0 / PlantVillage Open Access",
+      "attribution": "Mohanty et al. (2016) PlantVillage Benchmark Dataset",
+      "source_revision": "test-split"
+    },
+    {
+      "sample_id": "onion-unsupported",
+      "crop": "onion",
+      "expected_dataset_label": "Allium cepa (unsupported by ConCaPlant 15-class checkpoint)",
+      "asset_path": "/demo-crops/other/onion-unsupported.jpg",
+      "dataset_name": "KisanMitra Crop Specimen Library",
+      "source_url": "https://github.com/sukrut07/KisanMitra",
+      "license": "Project Demo Asset",
+      "attribution": "KisanMitra botanical crop specimen",
+      "source_revision": "local-asset"
+    },
+    {
+      "sample_id": "low-light-quality",
+      "crop": "tomato",
+      "expected_dataset_label": "Synthetic under-exposed capture (quality-gate verification)",
+      "asset_path": "/demo-crops/other/low-light-quality.jpg",
+      "dataset_name": "KisanMitra Quality-Gate Test Fixture",
+      "source_url": "https://github.com/sukrut07/KisanMitra",
+      "license": "Project Test Fixture (CC0)",
+      "attribution": "Generated with Pillow to verify dark/low-contrast rejection",
+      "source_revision": "local-fixture"
+    }
+  ]
+}

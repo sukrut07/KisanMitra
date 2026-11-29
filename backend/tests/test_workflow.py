@@ -23,7 +23,9 @@ def clients(tmp_path, monkeypatch):
             yield s
 
     api.dependency_overrides[db] = database
-    monkeypatch.delenv("VISION_MODEL_PATH", raising=False)
+    monkeypatch.setenv("VISION_MODEL_PATH", "")
+    from app.config import get_settings
+    get_settings.cache_clear()
     out = []
     for name, role, org in [
         ("owner", "farmer", "one"),

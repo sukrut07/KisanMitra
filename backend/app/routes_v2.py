@@ -39,7 +39,12 @@ from .db import (
     water_logs,
 )
 from .knowledge import list_all_passages
-from .onnx_vision import SUPPORTED_CROPS, VERSION as VISION_VERSION, load_class_inventory
+from .onnx_vision import (
+    SUPPORTED_CROPS,
+    VERSION as VISION_VERSION,
+    get_model_readiness,
+    load_class_inventory,
+)
 from .security import current, digest
 from .surveillance import cluster_observations
 from .twin import build_farm_twin
@@ -129,15 +134,16 @@ def mount_v2_routes(api, prefix: str, get_farm, role, scope, today_fn):
     @r.get("/public/models-summary")
     def public_models_summary():
         """Honest public summary of supported crops across vision screening and agronomy."""
-        vision_path = os.getenv("VISION_MODEL_PATH", "")
-        classes = load_class_inventory(vision_path) if vision_path else []
+        readiness = get_model_readiness()
         return {
             "vision_model": {
-                "version": VISION_VERSION,
-                "configured": bool(vision_path and Path(vision_path).exists()),
-                "supported_crops": list(SUPPORTED_CROPS),
-                "class_count": len(classes),
-                "classes": classes,
+                "version": readiness["version"],
+                "configured": readiness["configured"],
+                "loaded": readiness["loaded"],
+                "provider": readiness["provider"],
+                "supported_crops": readiness["supported_crops"],
+                "class_count": readiness["class_count"],
+                "classes": readiness["labels"],
             },
             "crops": [
                 {
@@ -485,20 +491,20 @@ def mount_v2_routes(api, prefix: str, get_farm, role, scope, today_fn):
 
     @r.get("/models")
     def model_registry(u=Depends(current)):
-        vision_path = os.getenv("VISION_MODEL_PATH", "")
-        classes = load_class_inventory(vision_path) if vision_path else []
-        configured = bool(vision_path and Path(vision_path).exists())
+        readiness = get_model_readiness()
         return {
             "models": [
                 {
                     "name": "ConCaPlant MobileNetV3 Screening Graph",
-                    "version": VISION_VERSION,
+                    "version": readiness["version"],
                     "architecture": "MobileNetV3 ONNX",
-                    "status": "active_pilot" if configured else "unconfigured",
-                    "checkpoint_path": vision_path or None,
-                    "supported_crops": list(SUPPORTED_CROPS),
-                    "class_count": len(classes),
-                    "labels": classes,
+                    "status": "active_pilot" if readiness["loaded"] else ("configured_unloaded" if readiness["configured"] else "unconfigured"),
+                    "loaded": readiness["loaded"],
+                    "provider": readiness["provider"],
+                    "input_shape": readiness["input_shape"],
+                    "supported_crops": readiness["supported_crops"],
+                    "class_count": readiness["class_count"],
+                    "labels": readiness["labels"],
                     "training_datasets": ["PlantVillage (CC BY-SA 3.0)"],
                     "calibration_status": "Softmax temperature=1.0, confidence gate >= 0.85; independent Maharashtra field validation pending.",
                     "known_limitations": "Trained on laboratory leaf backgrounds; non-tomato/potato/pepper crops return unsupported_crop; all uploads escalate to expert review.",

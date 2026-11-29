@@ -4,11 +4,16 @@ from functools import lru_cache
 from io import BytesIO
 import json
 import logging
+import os
 from pathlib import Path
+import time
 
-from PIL import Image, ImageOps, ImageStat
+from PIL import Image, ImageFilter, ImageOps, ImageStat
+
+from .config import get_settings
 
 VERSION = "ConCaPlant-d76fe187"
+SOFTMAX_THRESHOLD = 0.85
 
 CROP_PREFIXES = {
     "tomato": "Tomato_",
@@ -17,6 +22,28 @@ CROP_PREFIXES = {
 }
 
 SUPPORTED_CROPS = tuple(CROP_PREFIXES.keys())
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = BACKEND_DIR.parent
+
+
+def resolve_vision_model_path() -> str:
+    """Resolve configured VISION_MODEL_PATH independent of current working directory."""
+    env_val = os.environ.get("VISION_MODEL_PATH")
+    raw = (env_val if env_val is not None else get_settings().vision_model_path).strip()
+    if not raw:
+        return ""
+    candidate = Path(raw)
+    if candidate.is_absolute() or candidate.exists():
+        return str(candidate)
+    for base in (BACKEND_DIR, REPO_ROOT):
+        joined = (base / candidate).resolve()
+        if joined.exists():
+            return str(joined)
+        stripped = Path(str(candidate).lstrip("./"))
+        if str(stripped).startswith("..") and (REPO_ROOT / stripped.name).exists():
+            return str((REPO_ROOT / stripped.name).resolve())
+    fallback = (BACKEND_DIR / candidate).resolve()
+    return str(fallback)
 
 
 def format_condition_label(raw_label: str, crop: str) -> str:
@@ -24,6 +51,13 @@ def format_condition_label(raw_label: str, crop: str) -> str:
     prefix = CROP_PREFIXES[crop]
     condition = raw_label[len(prefix) :].strip("_").replace("__", " ").replace("_", " ").lower()
     return f"{crop}/{condition}"
+
+
+def _infer_crop_from_label(raw_label: str) -> str | None:
+    for crop, prefix in CROP_PREFIXES.items():
+        if raw_label.startswith(prefix):
+            return crop
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -48,6 +82,36 @@ def load_class_inventory(path: str) -> list[str]:
     return []
 
 
+def get_model_readiness(path: str | None = None) -> dict:
+    """Return runtime readiness diagnostics for the pinned ONNX screening graph."""
+    resolved = path if path is not None else resolve_vision_model_path()
+    classes = load_class_inventory(resolved) if resolved else []
+    configured = bool(resolved and Path(resolved).exists() and len(classes) > 0)
+    loaded = False
+    provider = None
+    input_shape = None
+    if configured:
+        try:
+            runner, verified_labels = session(resolved)
+            providers = runner.get_providers()
+            provider = providers[0] if providers else "CPUExecutionProvider"
+            input_shape = list(runner.get_inputs()[0].shape)
+            loaded = len(verified_labels) == len(classes)
+        except Exception:
+            loaded = False
+    return {
+        "version": VERSION,
+        "configured": configured,
+        "loaded": loaded,
+        "provider": provider,
+        "input_shape": input_shape,
+        "supported_crops": list(SUPPORTED_CROPS),
+        "class_count": len(classes),
+        "labels": classes,
+        "threshold": SOFTMAX_THRESHOLD,
+    }
+
+
 def predict(path: str, data: bytes, crop: str) -> dict:
     """Screen a field image against supported classes for the farm's active crop."""
     normalized_crop = crop.strip().lower()
@@ -61,16 +125,25 @@ def predict(path: str, data: bytes, crop: str) -> dict:
     try:
         import numpy as np
 
+        t0 = time.perf_counter()
         runner, labels = session(path)
-        im = Image.open(BytesIO(data)).convert("RGB")
-        gray = ImageStat.Stat(im.convert("L"))
+        im = ImageOps.exif_transpose(Image.open(BytesIO(data))).convert("RGB")
+        luma = im.convert("L")
+        gray = ImageStat.Stat(luma)
+        edge_std = ImageStat.Stat(luma.filter(ImageFilter.FIND_EDGES)).stddev[0]
+        quality_warnings: list[str] = []
         if gray.stddev[0] < 8 or gray.mean[0] < 18 or gray.mean[0] > 240:
             return {
                 "status": "uncertain",
                 "reason": "image_quality",
                 "version": VERSION,
+                "quality_warnings": ["Exposure or contrast outside valid screening range"],
                 "limitations": "Image exposure or contrast is outside screening bounds; capture a clear leaf photo in daylight.",
             }
+        if edge_std < 9.0:
+            quality_warnings.append("Soft focus or low leaf edge detail detected")
+        if gray.mean[0] < 55:
+            quality_warnings.append("Low ambient brightness; brighter natural light improves clarity")
 
         size = runner.get_inputs()[0].shape[-1]
         im = ImageOps.fit(im, (256, 256), method=Image.Resampling.BILINEAR)
@@ -82,8 +155,9 @@ def predict(path: str, data: bytes, crop: str) -> dict:
         logits = runner.run(None, {runner.get_inputs()[0].name: arr.transpose(2, 0, 1)[None]})[0][0]
         weights = np.exp(logits - logits.max())
         scores = weights / weights.sum()
+        elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
         if not np.all(np.isfinite(scores)):
-            return {"status": "uncertain", "version": VERSION}
+            return {"status": "uncertain", "version": VERSION, "inference_ms": elapsed_ms}
 
         prefix = CROP_PREFIXES[normalized_crop]
         crop_indices = [i for i, lbl in enumerate(labels) if lbl.startswith(prefix)]
@@ -98,11 +172,22 @@ def predict(path: str, data: bytes, crop: str) -> dict:
 
         idx = int(scores.argmax())
         label = labels[idx]
-        if scores[idx] < 0.85 or not label.startswith(prefix):
+        predicted_crop = _infer_crop_from_label(label)
+        if scores[idx] < SOFTMAX_THRESHOLD or not label.startswith(prefix):
+            if predicted_crop and predicted_crop != normalized_crop:
+                quality_warnings.append(
+                    f"Top raw model activation matched {predicted_crop} rather than selected crop ({normalized_crop})"
+                )
             return {
                 "status": "uncertain",
+                "reason": "crop_mismatch" if (predicted_crop and predicted_crop != normalized_crop) else "low_confidence",
                 "version": VERSION,
+                "confidence": round(float(scores[idx]), 4),
+                "threshold": SOFTMAX_THRESHOLD,
+                "inference_ms": elapsed_ms,
+                "predicted_crop_hint": predicted_crop,
                 "top_candidates": top_candidates,
+                "quality_warnings": quality_warnings,
                 "limitations": "Laboratory-trained PlantVillage model may misclassify field lighting, mixed symptoms, or unseen conditions. Escalated for expert review.",
             }
 
@@ -110,7 +195,10 @@ def predict(path: str, data: bytes, crop: str) -> dict:
             "status": "preliminary",
             "label": format_condition_label(label, normalized_crop),
             "confidence": float(scores[idx]),
+            "threshold": SOFTMAX_THRESHOLD,
+            "inference_ms": elapsed_ms,
             "top_candidates": top_candidates,
+            "quality_warnings": quality_warnings,
             "version": VERSION,
             "limitations": "Preliminary leaf screening only (PlantVillage benchmark domain). Always confirm with an agricultural expert before chemical intervention.",
         }

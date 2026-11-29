@@ -1,0 +1,140 @@
+"use client";
+import { AlertTriangle, CheckCircle2, Clock, HelpCircle, RotateCcw, ShieldAlert } from "lucide-react";
+import type { Case } from "../../app/types";
+import type { Translate } from "../../app/panels";
+import { formatScreeningLabel } from "../../lib/crop-scanner";
+import { SpeechPlaybackButton } from "../shared/VoiceRecorder";
+import { PredictionChart } from "./PredictionChart";
+
+export function ScreeningResults({
+  caseItem,
+  imageSrc,
+  farmName,
+  cropName,
+  locale,
+  t,
+  onScanAgain,
+  onJumpToHistory,
+}: {
+  caseItem: Case;
+  imageSrc: string;
+  farmName: string;
+  cropName?: string;
+  locale: string;
+  t: Translate;
+  onScanAgain?: () => void;
+  onJumpToHistory?: () => void;
+}) {
+  const scr = caseItem.screening;
+  const status = scr.status || "uncertain";
+  const topPct = typeof scr.confidence === "number" ? Math.round(scr.confidence * 1000) / 10 : null;
+  const condLabel = formatScreeningLabel(scr.label, t);
+  const inconclusive = status === "uncertain" || status === "unsupported_crop" || status === "model_unavailable";
+
+  return (
+    <section className="km-screening-result" aria-live="polite">
+      <div className="km-screening-header">
+        <div>
+          <span className={`km-status-badge status-${status}`}>
+            {status === "preliminary" ? (
+              <CheckCircle2 size={14} />
+            ) : status === "model_unavailable" ? (
+              <ShieldAlert size={14} />
+            ) : inconclusive ? (
+              <HelpCircle size={14} />
+            ) : (
+              <AlertTriangle size={14} />
+            )}
+            {t(status)}
+          </span>
+          <h3>
+            {status === "preliminary" && condLabel
+              ? condLabel
+              : status === "unsupported_crop"
+                ? `${cropName ? t(cropName) : ""} — ${t("unsupported_crop")}`
+                : status === "model_unavailable"
+                  ? t("model_unavailable")
+                  : t("inconclusiveResult")}
+          </h3>
+          <small>
+            {farmName} · #{caseItem.id} · {cropName ? t(cropName) : "—"} ·{" "}
+            {new Date(caseItem.created * 1000).toLocaleString(locale)}
+          </small>
+        </div>
+        {topPct !== null && (
+          <div className="km-score-callout">
+            <small>{t("topSoftmaxScore")}</small>
+            <strong>{topPct.toFixed(1)}%</strong>
+          </div>
+        )}
+      </div>
+
+      <div className="km-screening-grid">
+        <div className="km-screening-thumb-wrap">
+          <img src={imageSrc} alt={t("photo")} className="km-screening-thumb" />
+          <div className="km-screening-meta">
+            <small>
+              <Clock size={12} /> {scr.version || "ConCaPlant-d76fe187"}
+              {typeof scr.inference_ms === "number" ? ` · ${scr.inference_ms} ms` : ""}
+            </small>
+            <small>
+              {caseItem.reply ? `${t("review")}: ${caseItem.reviewer || t("expert")}` : t("pending")}
+            </small>
+          </div>
+        </div>
+
+        <div className="km-screening-analytics">
+          {inconclusive && (
+            <aside className="km-uncertainty-box">
+              <strong>{t("inconclusiveResult")}</strong>
+              <p>
+                {scr.reason === "image_quality"
+                  ? t("qualityWarningExposure")
+                  : scr.reason === "crop_mismatch" && scr.predicted_crop_hint
+                    ? `${t("cropMismatchHint")}: ${t(scr.predicted_crop_hint)}`
+                    : scr.limitations || t("expertEscalationNotice")}
+              </p>
+            </aside>
+          )}
+
+          {scr.quality_warnings && scr.quality_warnings.length > 0 && (
+            <div className="km-warning-list">
+              {scr.quality_warnings.map((w) => (
+                <small key={w}>
+                  <AlertTriangle size={12} /> {w}
+                </small>
+              ))}
+            </div>
+          )}
+
+          {scr.top_candidates && scr.top_candidates.length > 0 && (
+            <PredictionChart candidates={scr.top_candidates} t={t} />
+          )}
+
+          {scr.limitations && <small className="km-limitations-note">{scr.limitations}</small>}
+
+          {caseItem.reply && (
+            <aside>
+              <b>{caseItem.reviewer || t("review")}</b>
+              <p>{caseItem.reply}</p>
+              <SpeechPlaybackButton text={caseItem.reply} locale={locale} t={t} />
+            </aside>
+          )}
+
+          <div className="buttons">
+            {onScanAgain && (
+              <button type="button" className="secondary" onClick={onScanAgain}>
+                <RotateCcw size={15} /> {t("scanAgain")}
+              </button>
+            )}
+            {onJumpToHistory && (
+              <button type="button" className="secondary" onClick={onJumpToHistory}>
+                {t("cases")}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -32,6 +32,7 @@ export function Navigation({
   const path = usePathname();
   const home = path === "/" || path === `/${locale}` ? "" : `/${locale}`;
   const links = [
+    { label: copy.home, href: `/${locale}` },
     { label: copy.technology, href: `${home}#technology` },
     { label: copy.crops, href: `${home}#crops` },
     { label: copy.forFarmers, href: `${home}#farmers` },
@@ -42,7 +43,7 @@ export function Navigation({
   return (
     <>
       <header className={`km-nav ${scrolled ? "is-solid" : ""}`}>
-        <Link className="km-brand" href={`/${locale}`}>
+        <Link className="km-brand" href={dashboardHref} aria-label={copy.dashboard}>
           <BrandMark light />
         </Link>
         <nav aria-label="Main" className="km-nav-links">

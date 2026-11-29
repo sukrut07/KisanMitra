@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { workspaceUrl } from "../../app/types";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
@@ -144,11 +145,22 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
           >
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
-          <a className="logo" href={"/" + locale + "/dashboard"}>
+          <Link
+            className="logo"
+            href={"/" + locale + "/dashboard"}
+            aria-label={t("overview")}
+            onClick={() => {
+              open("overview");
+              setTwinFarmId(null);
+            }}
+          >
             <BrandMark />
-          </a>
+          </Link>
         </div>
         <div className="headtools">
+          <Link className="textbtn" href={"/" + locale}>
+            {t("home")}
+          </Link>
           <select
             aria-label="Language"
             value={locale}

@@ -84,12 +84,13 @@ def test_demo_mode_creates_isolated_org_and_supports_farmer_expert_roundtrip(dem
     s2 = c_browser_b.post("demo/session?workspace=farmer")
     assert s2.status_code == 200 and s2.json() == {"created": True}
 
-    # Farmer reads seeded demo farm in org A
+    # Farmer reads seeded demo farms (tomato, potato, pepper) in org A
     f_state = c_browser_a.get("workspace?workspace=farmer")
     assert f_state.status_code == 200
     f_data = f_state.json()
     assert f_data["user"]["role"] == "farmer"
-    assert len(f_data["farms"]) == 1
+    assert len(f_data["farms"]) == 3
+    assert {c["crop"] for c in f_data["cycles"]} == {"tomato", "potato", "pepper"}
     fid = f_data["farms"][0]["id"]
 
     # Farmer submits crop observation

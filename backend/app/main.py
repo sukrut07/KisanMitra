@@ -134,9 +134,14 @@ def demo_session(request: Request, response: Response, workspace: Literal["farme
         ident = add_account(s, account, role_name, org, commit=False)
         issue(s, ident, response, cookie="km_demo_" + role_name, commit=False)
         if role_name == "farmer":
-            farm_id = s.execute(farms.insert().values(owner=ident, name="Demo · Pune", district="Pune",
-                area=1, soil="Loam", irrigation="Drip", lat=18.52, lon=73.86)).inserted_primary_key[0]
-            plant(s, farm_id, Planting(crop="tomato", sown=today()))
+            for fname, fdist, fcrop, flat, flon in [
+                ("Demo · Pune", "Pune", "tomato", 18.52, 73.86),
+                ("Demo · Nashik", "Nashik", "potato", 20.00, 73.79),
+                ("Demo · Satara", "Satara", "pepper", 17.69, 74.00),
+            ]:
+                farm_id = s.execute(farms.insert().values(owner=ident, name=fname, district=fdist,
+                    area=1.2, soil="Loam", irrigation="Drip", lat=flat, lon=flon)).inserted_primary_key[0]
+                plant(s, farm_id, Planting(crop=fcrop, sown=today()))
     s.commit()
     return {"created": True}
 

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { workspaceUrl } from "../../app/types";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -52,6 +53,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
   const [dark, theme] = useState(false);
   const [lastSynced, setLastSynced] = useState<string>("");
   const [online, setOnline] = useState(true);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [pendingQueueCount, setPendingQueueCount] = useState(0);
 
   const flushAllOffline = useCallback(async (userId: number) => {
@@ -88,6 +90,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    setIsDemoMode(Boolean(document.documentElement.dataset.demoRole));
     theme(localStorage.getItem("km-dark") === "true");
     setOnline(navigator.onLine);
     if ("serviceWorker" in navigator) {
@@ -168,10 +171,17 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
   return (
     <div className="km-farmer-shell">
       <header>
-        <a className="logo" href={"/" + locale + "/farmer"}>
+        <Link
+          className="logo"
+          href={isDemoMode ? "/" + locale + "/dashboard" : "/" + locale + "/farmer"}
+          aria-label={isDemoMode ? t("dashboard") : t("farmer")}
+        >
           <BrandMark />
-        </a>
+        </Link>
         <div className="headtools">
+          <Link className="textbtn" href={"/" + locale}>
+            {t("home")}
+          </Link>
           {!online && (
             <span className="offline-pill">
               <WifiOff size={14} /> {t("offlineMode")}
