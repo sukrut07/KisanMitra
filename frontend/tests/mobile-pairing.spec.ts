@@ -45,6 +45,10 @@ test("paired scanner and dashboard share one case and expert reply", async ({pag
       await phone.setViewportSize({width,height:width===768?1024:844});
       expect(await phone.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     }
+    await phone.locator("a.km-scan-logo").click();
+    await expect(phone).toHaveURL(/\/mr$/);
+    await page.locator("header a.km-brand-home-link").click();
+    await expect(page).toHaveURL(/\/en$/);
   } finally { await phoneContext.close(); }
 });
 

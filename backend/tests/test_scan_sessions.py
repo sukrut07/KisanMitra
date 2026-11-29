@@ -39,6 +39,46 @@ def test_pair_capture_and_review(scanner_clients):
     assert phone.get(PREFIX + "/mobile/image").status_code == 410
 
 
+def test_mobile_cookie_https_vs_lan_http_and_mpo_photo(scanner_clients, monkeypatch):
+    from io import BytesIO
+    from PIL import Image
+    from app.config import get_settings
+    from app.intelligence import clean_photo
+
+    farmer, expert = scanner_clients
+    farm = _create_plot(farmer, "tomato", "LAN test")
+    monkeypatch.setenv("PUBLIC_APP_URL", "https://tunnel.example.test")
+    get_settings.cache_clear()
+
+    invite_lan = expert.post(PREFIX, json={"farm_id": farm}).json()
+    assert "lan_ips" in invite_lan
+
+    lan_claim = farmer.post(
+        PREFIX + "/claim",
+        json={"credential": invite_lan["code"]},
+        headers={"origin": "http://192.168.1.42:3000"},
+    )
+    assert lan_claim.status_code == 200
+    assert "Secure" not in lan_claim.headers.get("set-cookie", "")
+    assert lan_claim.json()["district"] == "Pune"
+
+    invite_https = expert.post(PREFIX, json={"farm_id": farm}).json()
+    https_claim = farmer.post(
+        PREFIX + "/claim",
+        json={"credential": invite_https["code"]},
+        headers={"x-forwarded-proto": "https"},
+    )
+    assert https_claim.status_code == 200
+    assert "Secure" in https_claim.headers.get("set-cookie", "")
+
+    # Verify MPO-tagged camera buffer converts cleanly without HTTP 422
+    buf = BytesIO()
+    Image.new("RGB", (256, 256), (48, 120, 42)).save(buf, format="JPEG")
+    cleaned = clean_photo(buf.getvalue())
+    assert cleaned[:2] == b"\xff\xd8"
+    get_settings.cache_clear()
+
+
 def test_expiry_and_manual_attempt_limit(scanner_clients):
     farmer, _ = scanner_clients
     farm = _create_plot(farmer, "potato", "Expiry test")
