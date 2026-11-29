@@ -13,6 +13,7 @@ if __name__ == "__main__":
     with TemporaryDirectory() as directory:
         os.environ["DATABASE_URL"] = "sqlite:///" + directory + "/browser.db"
         os.environ["VISION_MODEL_PATH"] = os.getenv("KM_E2E_MODEL", "")
+        os.environ["PUBLIC_APP_URL"] = "https://phone.example.test"
         from app.db import engine
         from app.security import add_account, Account
 

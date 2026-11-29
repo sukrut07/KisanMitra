@@ -190,7 +190,9 @@ def test_onnx_vision_pilot_model_and_registry(clients, monkeypatch):
     model_path = Path(__file__).resolve().parents[2] / "models" / "conc" / "model.onnx"
     if not model_path.exists():
         pytest.skip("ONNX model checkpoint not present")
+    from app.config import get_settings
     monkeypatch.setenv("VISION_MODEL_PATH", str(model_path))
+    get_settings.cache_clear()
 
     # Supported crop (tomato, potato, pepper) runs real ONNX inference; onion returns unsupported_crop
     fid_tomato = _create_farm(farmer_a, crop="tomato")

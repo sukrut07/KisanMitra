@@ -1,0 +1,51 @@
+from fastapi.testclient import TestClient
+from sqlalchemy import update
+
+from app.db import db, scan_sessions
+from app.main import api
+from test_crop_scanner import DEMO_CROPS_DIR, _create_plot, scanner_clients
+
+PREFIX = "scan-sessions"
+
+
+def test_pair_capture_and_review(scanner_clients):
+    farmer, expert = scanner_clients
+    phone = TestClient(api, base_url="http://testserver/api/v1/")
+    farm = _create_plot(farmer, "tomato", "Pair test")
+    request = {"farm_id": farm}
+    assert phone.post(PREFIX, json=request).status_code == 401
+    invite = expert.post(PREFIX, json=request).json()
+    path = f"{PREFIX}/{invite['id']}"
+    assert farmer.get(path).status_code == 404
+    assert phone.post(PREFIX + "/claim", json={"credential": invite["code"]}).status_code == 200
+    assert phone.post(PREFIX + "/claim", json={"credential": invite["token"]}).status_code == 410
+    assert phone.get("workspace").status_code == 401
+    assert phone.post(path + "/capture", files={"photo": ("bad.jpg", b"x", "image/jpeg")}).status_code >= 400
+    image = (DEMO_CROPS_DIR / "tomato/early-blight.jpg").read_bytes()
+    for status in ["captured", "uploading"]:
+        assert phone.post(path + "/progress", json={"status": status}).is_success
+        assert expert.get(path).json()["status"] == status
+    def submit():
+        return phone.post(path + "/capture", files={"photo": ("leaf.jpg", image, "image/jpeg")}).json()["observation"]
+    case = submit()
+    assert case["screening"]["label"] == "tomato/early blight"
+    assert submit()["id"] == case["id"]
+    assert expert.get(path).json()["observation"]["id"] == case["id"]
+    assert phone.get(PREFIX + "/mobile/image").headers["content-type"] == "image/jpeg"
+    assert expert.post(f"cases/{case['id']}/review", json={"reply":"Inspect the lower leaves."}).is_success
+    assert phone.get(PREFIX + "/mobile").json()["observation"]["reply"] == "Inspect the lower leaves."
+    assert expert.post(path + "/cancel").is_success
+    assert phone.get(PREFIX + "/mobile/image").status_code == 410
+
+
+def test_expiry_and_manual_attempt_limit(scanner_clients):
+    farmer, _ = scanner_clients
+    farm = _create_plot(farmer, "potato", "Expiry test")
+    invite = farmer.post(PREFIX, json={"farm_id": farm}).json()
+    for session in api.dependency_overrides[db]():
+        session.execute(update(scan_sessions).where(scan_sessions.c.id == invite["id"]).values(expires=0))
+        session.commit()
+    assert farmer.post(PREFIX + "/claim", json={"credential": invite["token"]}).status_code == 410
+    for _ in range(5):
+        assert farmer.post(PREFIX + "/claim", json={"credential":"000000"}).status_code == 410
+    assert farmer.post(PREFIX + "/claim", json={"credential":"000000"}).status_code == 429

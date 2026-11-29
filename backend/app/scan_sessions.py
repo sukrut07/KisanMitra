@@ -70,7 +70,7 @@ def snapshot(s, row):
         result = s.execute(select(cases.c.id, cases.c.created, cases.c.reply, cases.c.reviewer,
             cases.c.read, cases.c.screening).where(cases.c.id == row["observation_id"])).mappings().one()
     return {"id":row["id"], "status":"expired" if row["expires"] <= time.time() else row["status"],
-        "expires":row["expires"], "farm_name":s.scalar(select(farms.c.name).where(farms.c.id == row["farm_id"])),
+        "expires":row["expires"], "farm_id":row["farm_id"], "farm_name":s.scalar(select(farms.c.name).where(farms.c.id == row["farm_id"])),
         "crop":s.scalar(select(cycles.c.crop).where(cycles.c.id == row["cycle_id"])),
         "observation":dict(result) if result else None}
 

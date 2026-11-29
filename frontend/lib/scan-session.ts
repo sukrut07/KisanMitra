@@ -3,6 +3,7 @@ import type { Case } from "../app/types";
 export interface PairState {
   id: number;
   expires: number;
+  farm_id: number;
   farm_name: string;
   crop: string;
   status: "waiting" | "connected" | "captured" | "uploading" | "analyzing" | "completed" | "failed" | "expired" | "cancelled";

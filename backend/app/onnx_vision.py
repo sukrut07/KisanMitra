@@ -4,7 +4,6 @@ from functools import lru_cache
 from io import BytesIO
 import json
 import logging
-import os
 from pathlib import Path
 import time
 
@@ -28,8 +27,7 @@ REPO_ROOT = BACKEND_DIR.parent
 
 def resolve_vision_model_path() -> str:
     """Resolve configured VISION_MODEL_PATH independent of current working directory."""
-    env_val = os.environ.get("VISION_MODEL_PATH")
-    raw = (env_val if env_val is not None else get_settings().vision_model_path).strip()
+    raw = get_settings().vision_model_path.strip()
     if not raw:
         return ""
     candidate = Path(raw)

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Smartphone, X } from "lucide-react";
 import { api, workspaceUrl, type State } from "../../app/types";
 import { translator } from "../../app/strings";
@@ -23,19 +23,17 @@ export function ConnectCamera({ state, locale }: {state:State; locale:string}) {
   const [now, tick] = useState(Date.now);
   const storage = "km-pair-" + state.user.id;
   const link = invite ? mobileLink(invite.public_url || location.origin, locale, invite.token) : "";
-  const refresh = useCallback(async () => {
-    if (!id) return;
-    const current = await api<PairState>("/scan-sessions/" + id);
-    setInfo(current);
-  }, [id]);
+
   useEffect(() => {
     if (!shown || !id) return;
     let active = true;
-    const load = () => { if (active) refresh().catch(() => fail(t("pairUnavailable"))); };
+    const load = () => api<PairState>("/scan-sessions/" + id).then(current => {
+      if (active) { setInfo(current); select(current.farm_id); }
+    }).catch(() => { if (active) fail(t("pairUnavailable")); });
     load();
     const timer = setInterval(load, 3000);
     return () => { active = false; clearInterval(timer); };
-  }, [shown, id, refresh, state.events[0]?.id]); // workspace SSE also refreshes the status
+  }, [shown, id, state.events[0]?.id]); // workspace SSE also refreshes the status
   useEffect(() => {
     if (!shown) return;
     const timer = setInterval(() => tick(Date.now()), 1000);
@@ -50,9 +48,10 @@ export function ConnectCamera({ state, locale }: {state:State; locale:string}) {
   }, [link]);
   async function generate(selected = farmId) {
     if (!selected) return;
-    wait(true); fail(""); copiedLink(false);
+    const previous = id;
+    wait(true); setInvite(null); setInfo(null); setId(0); setQr(""); fail(""); copiedLink(false);
     try {
-      if (id) await api("/scan-sessions/" + id + "/cancel", {});
+      if (previous) await api("/scan-sessions/" + previous + "/cancel", {});
       const next = await api<Invitation>("/scan-sessions", {farm_id:selected});
       sessionStorage.setItem(storage, String(next.id));
       setInfo(null); setInvite(next); setId(next.id); tick(Date.now());
@@ -62,7 +61,8 @@ export function ConnectCamera({ state, locale }: {state:State; locale:string}) {
   function open() {
     show(true); dialog.current?.showModal();
     const saved = Number(sessionStorage.getItem(storage));
-    if (saved) setId(saved); else void generate();
+    if (!farmId && state.farms.length) select(state.farms[0].id);
+    if (saved) setId(saved); else void generate(farmId || state.farms[0]?.id);
   }
   const status = info?.status || "waiting";
   const seconds = Math.max(0, Math.ceil((info?.expires || invite?.expires || 0) - now / 1000));

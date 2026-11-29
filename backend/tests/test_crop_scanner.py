@@ -181,6 +181,7 @@ def test_invalid_oversized_and_missing_model_handling(tmp_path, monkeypatch):
 
     # Missing model falls back explicitly to model_unavailable
     monkeypatch.setenv("VISION_MODEL_PATH", str(tmp_path / "nonexistent.onnx"))
+    get_settings.cache_clear()
     good = BytesIO()
     Image.new("RGB", (128, 128), (70, 125, 65)).save(good, "JPEG")
     res_unavail = c.post(f"farms/{fid}/observations", files={"photo": ("good.jpg", good.getvalue(), "image/jpeg")})
