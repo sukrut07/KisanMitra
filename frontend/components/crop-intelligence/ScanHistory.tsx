@@ -97,14 +97,41 @@ export function ScanHistory({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const reply = new FormData(e.currentTarget).get("reply");
-                  void update(() => apiReviewCase(c.id, String(reply)));
+                  const fd = new FormData(e.currentTarget);
+                  const reply = String(fd.get("reply") || "");
+                  const verdict = String(fd.get("verdict") || "accepted");
+                  const supporting_sources = String(fd.get("supporting_sources") || "");
+                  const validation_notes = String(fd.get("validation_notes") || "");
+                  void update(() =>
+                    apiReviewCase(c.id, reply, verdict, supporting_sources, validation_notes),
+                  );
                 }}
               >
                 <label>
                   {t("review")}
                   <textarea name="reply" required minLength={2} />
                 </label>
+                <details className="km-expert-validation-box">
+                  <summary>{t("verdictLabel")}</summary>
+                  <div className="gridform">
+                    <label>
+                      {t("verdictLabel")}
+                      <select name="verdict" defaultValue="accepted">
+                        <option value="accepted">{t("verdictAccepted")}</option>
+                        <option value="corrected">{t("verdictCorrected")}</option>
+                        <option value="rejected">{t("verdictRejected")}</option>
+                      </select>
+                    </label>
+                    <label>
+                      {t("supportingSource")}
+                      <input name="supporting_sources" placeholder="https://icar.gov.in/" />
+                    </label>
+                  </div>
+                  <label>
+                    {t("validationNotes")}
+                    <input name="validation_notes" maxLength={500} />
+                  </label>
+                </details>
                 <div className="buttons">
                   <button>{t("submit")}</button>
                   <button
@@ -132,8 +159,19 @@ function apiMarkRead(id: number) {
   return api("/cases/" + id + "/read", {});
 }
 
-function apiReviewCase(id: number, reply: string) {
-  return api("/cases/" + id + "/review", { reply });
+function apiReviewCase(
+  id: number,
+  reply: string,
+  verdict = "accepted",
+  supporting_sources = "",
+  validation_notes = "",
+) {
+  return api("/cases/" + id + "/review", {
+    reply,
+    verdict,
+    supporting_sources,
+    validation_notes,
+  });
 }
 
 function apiFollowUpCase(id: number, message: string) {

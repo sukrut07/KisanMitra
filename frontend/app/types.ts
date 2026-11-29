@@ -40,6 +40,10 @@ export type Case = {
   read: boolean;
   priority?: string | null;
   follow_up_requested?: boolean | null;
+  validation_status?: string | null;
+  validation_notes?: string | null;
+  supporting_sources?: string | null;
+  reviewed_at?: number | null;
   screening: {
     source?: string;
     status: string;
@@ -110,7 +114,11 @@ export type State = {
     farm_id: number;
     kind: string;
     due: string;
+    original_due?: string | null;
     done: boolean;
+    status?: string | null;
+    status_reason?: string | null;
+    completed_at?: number | null;
     stage?: string | null;
     details?: string | null;
   }[];
@@ -183,7 +191,7 @@ export function workspaceUrl(path: string) {
   return "/api/v1" + path + (role && !path.startsWith("/demo/") ? (path.includes("?") ? "&" : "?") + "workspace=" + role : "");
 }
 
-export async function api<T>(path: string, data?: object, method?: "POST" | "PUT"): Promise<T> {
+export async function api<T>(path: string, data?: object, method?: "POST" | "PUT" | "PATCH"): Promise<T> {
   const form = data instanceof FormData;
   const r = await fetch(workspaceUrl(path), {
     method: method || (data ? "POST" : "GET"),

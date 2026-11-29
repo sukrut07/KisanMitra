@@ -6,12 +6,13 @@ import {
   Check,
   Coins,
   Copy,
+  Download,
   Gift,
   MessageCircle,
   Send,
   Share2,
 } from "lucide-react";
-import type { Farm, FarmTwin } from "../../app/types";
+import { api, type Farm, type FarmTwin } from "../../app/types";
 import { FarmPeopleStrip, PersonRoleIcon, personRoleLabel, type Translate } from "./PeopleIcons";
 
 export interface SavedAdvisoryEntry {
@@ -122,6 +123,23 @@ export function SavedAdvisoriesPanel({
     await copySummary(farm.id, text);
   }
 
+  function downloadSummary(text: string) {
+    try {
+      const blob = new Blob([text + "\n"], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kisanmitra-advisory-${farm.id}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      void api(`/farms/${farm.id}/advisory-engagement`, { kind: "opened", channel: "download" }).catch(() => {});
+    } catch {
+      // Ignore blob download failures cleanly.
+    }
+  }
+
   const stageValue = twin?.crop_stage ? `${t(twin.crop_stage.crop)} · ${twin.crop_stage.stage}` : farm.irrigation;
   const waterValue = twin
     ? `${Math.round(twin.water_budget.estimated_demand_litres).toLocaleString()} L`
@@ -178,6 +196,9 @@ export function SavedAdvisoriesPanel({
             <button type="button" className="secondary" onClick={() => void copySummary(farm.id, shareText)}>
               {copiedId === farm.id ? <Check size={15} /> : <Copy size={15} />}
               {copiedId === farm.id ? t("copiedAdvisory") : t("copyAdvisory")}
+            </button>
+            <button type="button" className="secondary" onClick={() => downloadSummary(shareText)}>
+              <Download size={15} /> {t("downloadAdvisory")}
             </button>
             <a
               className="km-share-link-pill"

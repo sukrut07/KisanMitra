@@ -33,6 +33,7 @@ import { ConnectCamera } from "../mobile-connect/ConnectCamera";
 import { FarmChatbot } from "../shared/FarmChatbot";
 import { FarmPeopleStrip } from "../shared/PeopleIcons";
 import { SavedAdvisoriesPanel } from "../shared/SavedAdvisoriesPanel";
+import { FeedbackImpactPanel } from "./FeedbackImpactPanel";
 import { WorkspaceHeader } from "../ui/WorkspaceHeader";
 import { EmptyState, ErrorBanner, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 import {
@@ -447,6 +448,8 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
                     <SavedAdvisoriesPanel farm={farm} twin={twin} t={t} />
 
+                    <FeedbackImpactPanel farm={farm} locale={locale} t={t} update={update} />
+
                     <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={1} />
                   </div>
                 )}
@@ -518,7 +521,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
                 {farm && tab === "calendar" && (
                   <div className="km-stack">
-                    <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={1} />
+                    <Tasks t={t} state={state} id={farm.id} expert={false} update={update} />
                     {(state.revisions || []).filter((r) => r.farm_id === farm.id).length > 0 && (
                       <SectionCard title={t("reassess")}>
                         {(state.revisions || [])
@@ -530,13 +533,22 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                               </small>
                               <p>{rev.reason}</p>
                               {!rev.confirmed && (
-                                <button
-                                  type="button"
-                                  className="secondary"
-                                  onClick={() => update(() => api(`/calendar/revisions/${rev.id}/confirm`, {}))}
-                                >
-                                  {t("confirm")}
-                                </button>
+                                <div className="buttons">
+                                  <button
+                                    type="button"
+                                    className="secondary"
+                                    onClick={() => update(() => api(`/calendar/revisions/${rev.id}/confirm`, {}))}
+                                  >
+                                    {t("confirm")}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="secondary"
+                                    onClick={() => update(() => api(`/calendar/revisions/${rev.id}/reject`, {}))}
+                                  >
+                                    {t("rejectRevision")}
+                                  </button>
+                                </div>
                               )}
                             </article>
                           ))}

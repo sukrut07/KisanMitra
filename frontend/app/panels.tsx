@@ -252,6 +252,13 @@ export function Climate({ t, farm }: { t: Translate; farm: Farm }) {
           </div>
           <p>
             {t("high")} · {t("rain")}
+            {data.hours?.[0] && (
+              <>
+                {" "}
+                · {t("rainChance")}: {data.hours[0].rain_probability ?? "—"}% · {t("humidity")}: {data.hours[0].humidity}% · {t("wind")}: {data.hours[0].wind} km/h
+              </>
+            )}
+            {typeof data.days?.[0]?.et0 === "number" ? ` · ET₀ ${data.days[0].et0} mm` : ""}
           </p>
           {data.advice && <aside>{t(data.advice)}</aside>}
           <footer>
@@ -389,34 +396,142 @@ export function Tasks({
 }) {
   const rows = state.actions.filter((a) => a.farm_id === id);
   const visible = limit ? rows.slice(0, limit) : rows;
+  const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [newDue, setNewDue] = useState("");
+  const [reason, setReason] = useState("");
+
   return (
     <section>
-      <h2>
-        <ClipboardList />
-        {t("tasks")}
-      </h2>
+      <div className="km-inline-chat-head">
+        <h2>
+          <ClipboardList />
+          {t("tasks")}
+        </h2>
+        {!limit && (
+          <button type="button" className="secondary" onClick={() => setAdding((v) => !v)}>
+            + {t("addActivity")}
+          </button>
+        )}
+      </div>
+
+      {!limit && adding && (
+        <form
+          className="km-people-builder"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            const ok = await update(() =>
+              api(`/farms/${id}/actions`, {
+                kind: String(fd.get("kind") || "field_task"),
+                due: String(fd.get("due")),
+                stage: "custom",
+                details: String(fd.get("details") || ""),
+              }),
+            );
+            if (ok) {
+              setAdding(false);
+            }
+          }}
+        >
+          <div className="gridform">
+            <label>
+              {t("activityKind")} <input name="kind" required minLength={2} defaultValue="irrigation_check" />
+            </label>
+            <label>
+              Due <input name="due" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+            </label>
+          </div>
+          <label>
+            {t("reasonLabel")} <input name="details" maxLength={400} />
+          </label>
+          <div className="buttons">
+            <button>{t("save")}</button>
+            <button type="button" className="secondary" onClick={() => setAdding(false)}>
+              {t("cancel")}
+            </button>
+          </div>
+        </form>
+      )}
+
       {visible.map((a) => (
-          <article key={a.id}>
-            <b>{t(a.kind)}</b>
-            <small>
-              {a.due}
-              {a.stage ? ` · ${a.stage}` : ""}
-            </small>
-            {a.details && <p>{a.details}</p>}
-            {a.done
-              ? t("done")
-              : !expert && (
+        <article key={a.id}>
+          <b>{t(a.kind)}</b>
+          <small>
+            {a.due}
+            {a.stage ? ` · ${a.stage}` : ""}
+            {a.status && a.status !== "pending" ? ` · ${a.status}` : ""}
+          </small>
+          {a.details && <p>{a.details}</p>}
+          {a.status_reason && <small>{a.status_reason}</small>}
+          {a.done || a.status === "skipped" || a.status === "cancelled" ? (
+            <span>{a.done ? t("done") : a.status}</span>
+          ) : (
+            !expert && (
+              <div className="buttons">
+                <button
+                  className="secondary"
+                  onClick={() => update(() => api("/actions/" + a.id + "/complete", {}))}
+                >
+                  {t("complete")}
+                </button>
+                {!limit && (
                   <button
+                    type="button"
                     className="secondary"
-                    onClick={() =>
-                      update(() => api("/actions/" + a.id + "/complete", {}))
-                    }
+                    onClick={() => {
+                      setEditingId((prev) => (prev === a.id ? null : a.id));
+                      setNewDue(a.due);
+                      setReason(a.status_reason || "");
+                    }}
                   >
-                    {t("complete")}
+                    {t("reschedule")}
                   </button>
                 )}
-          </article>
-        ))}
+              </div>
+            )
+          )}
+          {!limit && editingId === a.id && (
+            <div className="km-people-builder">
+              <div className="gridform">
+                <label>
+                  {t("reschedule")}
+                  <input type="date" value={newDue} onChange={(e) => setNewDue(e.target.value)} />
+                </label>
+                <label>
+                  {t("reasonLabel")}
+                  <input value={reason} onChange={(e) => setReason(e.target.value)} />
+                </label>
+              </div>
+              <div className="buttons">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void update(async () => {
+                      await api(`/actions/${a.id}`, { due: newDue, status_reason: reason }, "PATCH");
+                      setEditingId(null);
+                    })
+                  }
+                >
+                  {t("save")}
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() =>
+                    void update(async () => {
+                      await api(`/actions/${a.id}`, { status: "skipped", status_reason: reason || "Skipped by farmer" }, "PATCH");
+                      setEditingId(null);
+                    })
+                  }
+                >
+                  {t("skipTask")}
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
+      ))}
     </section>
   );
 }

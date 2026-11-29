@@ -35,6 +35,7 @@ import { CropHealthAnalytics } from "../crop-intelligence/CropHealthAnalytics";
 import { WorkspaceHeader } from "../ui/WorkspaceHeader";
 import { EmptyState, ErrorBanner, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 import type { ClusterCircle } from "./LeafletMap";
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 const LeafletMap = dynamic(() => import("./LeafletMap"), { ssr: false });
 
@@ -762,7 +763,45 @@ function ModelRegistryPanel({ t }: { t: (key: string) => string }) {
 
 function ImpactPanel({ t }: { t: (key: string) => string }) {
   const [impact, setImpact] = useState<{
+    demo_scope?: boolean;
     measured_counts: Record<string, number>;
+    ps03_metrics?: {
+      advisory_reach: {
+        unique_farmers_reached: number;
+        total_eligible_farmers: number;
+        reach_pct: number;
+        audio_played: number;
+      };
+      comprehension: {
+        response_count: number;
+        understood_count: number;
+        comprehension_rate_pct: number;
+        bias_notice: string;
+      };
+      timely_actions: {
+        eligible_due_count: number;
+        on_time_completed: number;
+        timely_action_rate_pct: number;
+      };
+      input_savings: {
+        sample_count: number;
+        input_savings_pct: number;
+        water_savings_pct: number;
+      };
+      avoided_losses: {
+        report_count: number;
+        mean_observed_damage_pct: number;
+        total_self_reported_avoided_loss_inr: number;
+      };
+      expert_validation: {
+        total_completed_reviews: number;
+        accepted_count: number;
+        corrected_count: number;
+        rejected_count: number;
+        acceptance_rate_pct: number;
+        avg_review_time_hours: number;
+      };
+    };
     methodology_notice: string;
   } | null>(null);
 
@@ -780,13 +819,92 @@ function ImpactPanel({ t }: { t: (key: string) => string }) {
     );
   }
 
+  const m = impact.ps03_metrics;
+  const chartData = m
+    ? [
+        { metric: t("advisoryReach"), value: m.advisory_reach.reach_pct },
+        { metric: t("comprehensionRate"), value: m.comprehension.comprehension_rate_pct },
+        { metric: t("timelyActionRate"), value: m.timely_actions.timely_action_rate_pct },
+        { metric: t("inputSavingsPct"), value: Math.max(0, m.input_savings.input_savings_pct) },
+        { metric: t("waterSavingsPct"), value: Math.max(0, m.input_savings.water_savings_pct) },
+        { metric: t("expertAcceptanceRate"), value: m.expert_validation.acceptance_rate_pct },
+      ]
+    : [];
+
   return (
-    <SectionCard title={t("impactLedger")} subtitle={impact.methodology_notice}>
-      <div className="stats km-impact-grid">
-        {Object.entries(impact.measured_counts).map(([k, v]) => (
-          <StatCard key={k} label={k.replaceAll("_", " ")} value={v.toLocaleString()} icon={BarChart3} />
-        ))}
-      </div>
-    </SectionCard>
+    <div className="km-stack">
+      <SectionCard
+        title={t("impactLedger")}
+        subtitle={impact.methodology_notice}
+        action={
+          impact.demo_scope ? <StatusBadge tone="warning">{t("demoLabel")}</StatusBadge> : undefined
+        }
+      >
+        {m && (
+          <>
+            <div className="stats km-impact-grid">
+              <StatCard
+                label={t("advisoryReach")}
+                value={`${m.advisory_reach.reach_pct}%`}
+                sublabel={`${m.advisory_reach.unique_farmers_reached} / ${m.advisory_reach.total_eligible_farmers} · audio ${m.advisory_reach.audio_played}`}
+                icon={BarChart3}
+              />
+              <StatCard
+                label={t("comprehensionRate")}
+                value={`${m.comprehension.comprehension_rate_pct}%`}
+                sublabel={`n=${m.comprehension.response_count}`}
+                icon={BarChart3}
+              />
+              <StatCard
+                label={t("timelyActionRate")}
+                value={`${m.timely_actions.timely_action_rate_pct}%`}
+                sublabel={`${m.timely_actions.on_time_completed} / ${m.timely_actions.eligible_due_count}`}
+                icon={BarChart3}
+              />
+              <StatCard
+                label={t("inputSavingsPct")}
+                value={`${m.input_savings.input_savings_pct}%`}
+                sublabel={`n=${m.input_savings.sample_count} (self-reported)`}
+                icon={BarChart3}
+              />
+              <StatCard
+                label={t("waterSavingsPct")}
+                value={`${m.input_savings.water_savings_pct}%`}
+                sublabel={`n=${m.input_savings.sample_count} (self-reported)`}
+                icon={BarChart3}
+              />
+              <StatCard
+                label={t("avoidedLossesInr")}
+                value={`₹${m.avoided_losses.total_self_reported_avoided_loss_inr.toLocaleString()}`}
+                sublabel={`n=${m.avoided_losses.report_count} · dmg ${m.avoided_losses.mean_observed_damage_pct}%`}
+                icon={BarChart3}
+              />
+              <StatCard
+                label={t("expertAcceptanceRate")}
+                value={`${m.expert_validation.acceptance_rate_pct}%`}
+                sublabel={`${m.expert_validation.accepted_count}/${m.expert_validation.total_completed_reviews} · ${m.expert_validation.avg_review_time_hours}h avg`}
+                icon={BarChart3}
+              />
+            </div>
+            <div style={{ width: "100%", height: 220, marginTop: 14 }}>
+              <ResponsiveContainer>
+                <BarChart data={chartData}>
+                  <XAxis dataKey="metric" fontSize={11} />
+                  <YAxis domain={[0, 100]} unit="%" fontSize={11} />
+                  <Tooltip />
+                  <Bar dataKey="value" fill="#285d11" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <small>{m.comprehension.bias_notice}</small>
+          </>
+        )}
+        <div className="stats km-impact-grid" style={{ marginTop: 14 }}>
+          {Object.entries(impact.measured_counts).map(([k, v]) => (
+            <StatCard key={k} label={k.replaceAll("_", " ")} value={v.toLocaleString()} icon={BarChart3} />
+          ))}
+        </div>
+      </SectionCard>
+    </div>
   );
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## Full PS 03 Compliance, Dashboard Scanner, Firebase Auth & NLP Chatbot (2026-11-29)
+
+- **PS 03 Impact Measurement & Expert Validation**: Added `advisory_events`, `comprehension_responses`, `actions` timing/reschedule/skip tracking (`original_due`, `completed_at`, `status`, `status_reason`), `cases` validation ledger (`validation_status`, `validation_notes`, `supporting_sources`, `reviewed_at`), self-reported input/water savings and avoided loss forms (`FeedbackImpactPanel.tsx`), and 6-metric data-driven `ImpactPanel` (`GET /api/v1/impact`).
+- **Offline Saved Advisories, Team Roles & Visual Cards**: Added `farms.people` (`farmer`, `family`, `extension`) with distinguishing role icons (`PeopleIcons.tsx`), multi-channel advisory sharing (`Web Share`, `Copy`, `SMS`, `WhatsApp`, downloadable `.txt` summary) in `SavedAdvisoriesPanel.tsx`, and colorful field highlight cards.
+- **Dashboard Crop Scanner, Instant Demo & Firebase Auth**: Integrated `ConnectCamera` + crop scanner into `DashboardWorkspace` (`Crop scanner` tab), added `POST /api/v1/auth/demo-preview` one-click demo preview button (`AuthShell.tsx`), and optional Firebase Google Sign-In (`POST /api/v1/auth/firebase`, `frontend/lib/firebase.ts`).
+- **NLP Layer, Chatbot Drawer, Vercel Services & Hero Separation**: Added entity-extracting `backend/app/nlp.py` + grounded Gemini/Groq synthesis, `FarmChatbot.tsx`, root `vercel.json`, short-lived SSE DB sessions, dashboard-only interactive dotted hover background, hero wordmark/Three.js vertical separation (`editorial.css`), and `docs/PS03_COMPLIANCE.md`.
+
 ## Workspace UI Redesign, 9-Language Parity & Mobile ML Pipeline (2026-11-29)
 
 - **Shared Workspace Primitives & Editorial-Agri Redesign**: Created `WorkspaceHeader`, `SectionCard`, `StatCard`, `StatusBadge`, `EmptyState`, and `ErrorBanner` (`frontend/components/ui/`); redesigned `DashboardWorkspace`, `Overview`, `CropHealthAnalytics`, `FarmDetailTwin`, `FarmerWorkspace`, `MobileScanner`, `ConnectCamera`, `CameraScanner`, `ScreeningResults`, and `style.css` without altering the landing page (`/` or `components/marketing/*`).

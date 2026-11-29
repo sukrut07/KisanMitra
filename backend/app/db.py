@@ -110,6 +110,10 @@ cases = Table(
     Column("read", Boolean, default=False),
     Column("priority", String(16), nullable=True, default="normal"),
     Column("follow_up_requested", Boolean, nullable=True, default=False),
+    Column("validation_status", String(24), nullable=True),
+    Column("validation_notes", Text, nullable=True),
+    Column("supporting_sources", Text, nullable=True),
+    Column("reviewed_at", Integer, nullable=True),
 )
 actions = Table(
     "actions",
@@ -118,7 +122,11 @@ actions = Table(
     ref("farm_id", "farms"),
     Column("kind", String(80)),
     Column("due", Date),
+    Column("original_due", Date, nullable=True),
     Column("done", Boolean, default=False),
+    Column("status", String(24), nullable=True, default="pending"),
+    Column("status_reason", Text, nullable=True, default=""),
+    Column("completed_at", Integer, nullable=True),
     Column("source", Text),
     Column("stage", String(40), nullable=True),
     Column("details", Text, nullable=True),
@@ -281,6 +289,32 @@ notification_preferences = Table(
     Column("surveillance_alerts", Boolean, nullable=False, default=True),
     Column("surveillance_consent", Boolean, nullable=False, default=True),
     Column("preferred_locale", String(8), nullable=False, default="en"),
+)
+
+advisory_events = Table(
+    "advisory_events",
+    metadata,
+    key(),
+    ref("farm_id", "farms"),
+    ref("user_id", "users"),
+    Column("kind", String(32), nullable=False),
+    Column("channel", String(32), nullable=False, default="workspace"),
+    Column("locale", String(8), nullable=False, default="en"),
+    Column("created", Integer, nullable=False),
+)
+
+comprehension_responses = Table(
+    "comprehension_responses",
+    metadata,
+    key(),
+    ref("farm_id", "farms"),
+    ref("user_id", "users"),
+    Column("understood", Boolean, nullable=False),
+    Column("next_action_choice", String(120), nullable=False, default=""),
+    Column("needs_repeat", Boolean, nullable=False, default=False),
+    Column("channel", String(24), nullable=False, default="text"),
+    Column("locale", String(8), nullable=False, default="en"),
+    Column("created", Integer, nullable=False),
 )
 
 

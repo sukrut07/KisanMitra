@@ -1,6 +1,6 @@
 # KisanMitra Feature Status
 
-> Verified 2026-11-29. Alembic reached head, 27 backend tests and 8 frontend unit tests passed, the production build succeeded and 20 Chromium journeys passed. A live server browser verification (including `390×844` mobile scan with `ConCaPlant-d76fe187` ONNX inference, Gujarati dashboard, and logo-to-landing navigation) passed with zero console errors.
+> Verified 2026-11-29. Alembic reached head (`d4e5f6a7b8c9`), 30 backend tests and 8 frontend unit tests passed, the production build succeeded and 23 Chromium journeys passed. See [PS03_COMPLIANCE.md](PS03_COMPLIANCE.md) for the complete requirement-by-requirement matrix.
 
 | Capability | Status | Observed Verification & Known Limitations |
 |---|---|---|
@@ -33,5 +33,6 @@ All 9 interface locales (`en`, `mr`, `hi`, `gu`, `pa`, `kn`, `ta`, `te`, `bn`) h
 - Upgraded `backend/app/agents.py` to compute derived FAO-56 volumes (`Scenario.calculate()`), 7-day climate aggregates, crop stages, Soil Health Card pH comparisons, pending alerts/cases, and optional Gemini / Groq conversational synthesis strictly grounded in verified farm context, with `backend/app/config.py` loading both root `.env` and `backend/.env`.
 - Added reusable `FarmChatbot` (`frontend/components/shared/FarmChatbot.tsx`) in both a floating bottom-right animated drawer across Farmer and Expert workspaces and the inline `Ask` assistant panel, complete with starter prompts, derived metric badges, NLP/evidence details, voice input/playback, and `prefers-reduced-motion` support.
 - Configured root `vercel.json` for Vercel multi-service deployment (`backend` FastAPI via `backend/main.py` -> `main:app`, `frontend` Next.js) and Vercel-aware `next.config.mjs` / cookie security.
+- Added full PS 03 compliance workflows: adaptive calendar CRUD (`POST /farms/{fid}/actions`, `PATCH /actions/{aid}`, `POST /calendar/revisions/{rev_id}/reject`), farmer comprehension & self-reported impact forms (`FeedbackImpactPanel.tsx`, `/comprehension`, `/impact-feedback`, `/advisory-engagement`), downloadable offline advisories & family/extension team role icons (`PeopleIcons.tsx`, `SavedAdvisoriesPanel.tsx`), expert validation verdict ledger (`/cases/{cid}/review`), and 6-metric data-driven Impact Analytics (`/impact` + `ImpactPanel`).
 
 The pilot model remains trained on PlantVillage. The reproducible bundled evaluation matched 11 labeled demonstration images and abstained on both independent-source PlantDoc examples. Representative field validation remains outstanding.

@@ -281,7 +281,7 @@ test("server dictation sends a 16 kHz mono WAV when browser recognition is absen
   const stop = page.getByRole("button", { name: "Stop", exact: true });
   await expect(stop).toBeVisible();
   // Capture enough audio frames for a complete encoded container.
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(1000);
   await stop.click();
   await expect(page.getByLabel("Field notes")).toHaveValue("Field note");
   expect(format).toEqual([1, 1, 16000, 16]);

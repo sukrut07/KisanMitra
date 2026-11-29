@@ -45,10 +45,28 @@ async def _lifespan(_app: FastAPI):
     s = get_settings()
     if (s.demo_mode and is_sqlite) or (os.getenv("VERCEL") == "1" and is_sqlite):
         metadata.create_all(engine, checkfirst=True)
-        cols = {c["name"] for c in inspect(engine).get_columns("farms")}
-        if "people" not in cols:
+        insp = inspect(engine)
+        alter_stmts = {
+            "farms": [("people", "ALTER TABLE farms ADD COLUMN people JSON")],
+            "cases": [
+                ("validation_status", "ALTER TABLE cases ADD COLUMN validation_status VARCHAR(24)"),
+                ("validation_notes", "ALTER TABLE cases ADD COLUMN validation_notes TEXT"),
+                ("supporting_sources", "ALTER TABLE cases ADD COLUMN supporting_sources TEXT"),
+                ("reviewed_at", "ALTER TABLE cases ADD COLUMN reviewed_at INTEGER"),
+            ],
+            "actions": [
+                ("original_due", "ALTER TABLE actions ADD COLUMN original_due DATE"),
+                ("status", "ALTER TABLE actions ADD COLUMN status VARCHAR(24) DEFAULT 'pending'"),
+                ("status_reason", "ALTER TABLE actions ADD COLUMN status_reason TEXT DEFAULT ''"),
+                ("completed_at", "ALTER TABLE actions ADD COLUMN completed_at INTEGER"),
+            ],
+        }
+        for table_name, cols_ddl in alter_stmts.items():
+            existing = {c["name"] for c in insp.get_columns(table_name)}
             with engine.begin() as conn:
-                conn.execute(text("ALTER TABLE farms ADD COLUMN people JSON"))
+                for col_name, ddl in cols_ddl:
+                    if col_name not in existing:
+                        conn.execute(text(ddl))
     yield
 
 
@@ -82,6 +100,9 @@ class Farm(Planting):
 
 class Review(BaseModel):
     reply: str = Field(min_length=2, max_length=4000, pattern=r"\S")
+    verdict: Literal["accepted", "corrected", "rejected"] = "accepted"
+    validation_notes: str = Field(default="", max_length=1000)
+    supporting_sources: str = Field(default="", max_length=500)
 
 
 def scope(u):
@@ -396,12 +417,21 @@ def image(cid: int, u=Depends(current), s=Depends(db)):
 @api.post(P + "/cases/{cid}/review")
 def review(cid: int, data: Review, u=Depends(current), s=Depends(db)):
     role(u, "expert")
+    now_ts = int(time.time())
     changed = s.execute(
         update(cases)
         .where(
             cases.c.farm_id.in_(scope(u)), cases.c.id == cid, cases.c.reply.is_(None)
         )
-        .values(reply=data.reply.strip(), reviewer=u["name"], follow_up_requested=False)
+        .values(
+            reply=data.reply.strip(),
+            reviewer=u["name"],
+            follow_up_requested=False,
+            validation_status=data.verdict,
+            validation_notes=data.validation_notes.strip(),
+            supporting_sources=data.supporting_sources.strip(),
+            reviewed_at=now_ts,
+        )
     )
     if not changed.rowcount:
         raise HTTPException(409, "Case unavailable or already reviewed")
@@ -442,7 +472,7 @@ def complete(aid: int, u=Depends(current), s=Depends(db)):
     if not s.execute(
         update(actions)
         .where(actions.c.farm_id.in_(scope(u)), actions.c.id == aid)
-        .values(done=True)
+        .values(done=True, status="completed", completed_at=int(time.time()))
     ).rowcount:
         raise HTTPException(404, "Action unavailable")
     s.commit()
