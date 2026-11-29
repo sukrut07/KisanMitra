@@ -34,6 +34,7 @@ export type Case = {
   priority?: string | null;
   follow_up_requested?: boolean | null;
   screening: {
+    source?: string;
     status: string;
     label?: string;
     confidence?: number;

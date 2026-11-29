@@ -19,7 +19,7 @@ export function ScreeningResults({
   onScanAgain,
   onJumpToHistory,
 }: {
-  caseItem: Case;
+  caseItem: Pick<Case, "id" | "screening" | "created" | "reply" | "reviewer" | "read">;
   imageSrc: string;
   farmName: string;
   cropName?: string;
@@ -97,7 +97,7 @@ export function ScreeningResults({
                 {scr.reason === "image_quality"
                   ? t("qualityWarningExposure")
                   : scr.reason === "crop_mismatch" && scr.predicted_crop_hint
-                    ? `${t("cropMismatchHint")}: ${t(scr.predicted_crop_hint)}`
+                    ? `${t("cropMismatchHint")}: ${t(scr.predicted_crop_hint)}. ${t("confirmCrop")}`
                     : scr.limitations || t("expertEscalationNotice")}
               </p>
             </aside>

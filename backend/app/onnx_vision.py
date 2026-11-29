@@ -60,6 +60,7 @@ def _infer_crop_from_label(raw_label: str) -> str | None:
 
 @lru_cache(maxsize=1)
 def session(path: str):
+    import numpy as np
     import onnxruntime as ort
 
     opts = ort.SessionOptions()
@@ -68,6 +69,12 @@ def session(path: str):
     labels = json.loads(Path(path).with_name("class_names.json").read_text())
     if len(labels) != runner.get_outputs()[0].shape[-1]:
         raise ValueError("Class order does not match graph")
+    input_meta = runner.get_inputs()[0]
+    if list(input_meta.shape[1:]) != [3, 224, 224]:
+        raise ValueError("Unexpected model input dimensions")
+    probe = runner.run(None, {input_meta.name: np.zeros((1, 3, 224, 224), dtype=np.float32)})[0]
+    if probe.shape != (1, len(labels)) or not np.isfinite(probe).all():
+        raise ValueError("Model readiness inference failed")
     return runner, labels
 
 
@@ -75,9 +82,11 @@ def load_class_inventory(path: str) -> list[str]:
     """Read supported class names from the sidecar JSON if present."""
     p = Path(path)
     sidecar = p.with_name("class_names.json")
-    if sidecar.exists():
-        return json.loads(sidecar.read_text())
-    return []
+    try:
+        labels = json.loads(sidecar.read_text())
+        return labels if isinstance(labels, list) and all(isinstance(label, str) for label in labels) else []
+    except (OSError, ValueError):
+        return []
 
 
 def get_model_readiness(path: str | None = None) -> dict:

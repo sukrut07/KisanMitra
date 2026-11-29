@@ -167,66 +167,6 @@
       "attribution": "KisanMitra generated geometric fixture",
       "source_revision": "local-fixture",
       "sha256": "d284ee06b7361d5b47bbf760ac4ebd691677f45771f1af40e328afbf3e04d61b"
-    },
-    {
-      "sample_id": "tomato-leaf-mold",
-      "crop": "tomato",
-      "expected_dataset_label": "Tomato___Leaf_Mold",
-      "asset_path": "/demo-crops/tomato/leaf-mold.jpg",
-      "dataset_name": "PlantVillage",
-      "source_url": "https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/7f7ecc7e1eaca78107e3affe7cb5abd9427e139a/raw/color/Tomato___Leaf_Mold/00694db7-3327-45e0-b4da-a8bb7ab6a4b7___Crnl_L.Mold%206923.JPG",
-      "license": "CC BY-SA 3.0",
-      "attribution": "PlantVillage · Hughes and Salathé",
-      "source_revision": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
-      "sha256": "da134693ae63c823eb13fa0c793f74e24b32439242c623f74cfd730ace00c593"
-    },
-    {
-      "sample_id": "tomato-bacterial-spot",
-      "crop": "tomato",
-      "expected_dataset_label": "Tomato___Bacterial_spot",
-      "asset_path": "/demo-crops/tomato/bacterial-spot.jpg",
-      "dataset_name": "PlantVillage",
-      "source_url": "https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/7f7ecc7e1eaca78107e3affe7cb5abd9427e139a/raw/color/Tomato___Bacterial_spot/00416648-be6e-4bd4-bc8d-82f43f8a7240___GCREC_Bact.Sp%203110.JPG",
-      "license": "CC BY-SA 3.0",
-      "attribution": "PlantVillage · Hughes and Salathé",
-      "source_revision": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
-      "sha256": "3320c46706d434c028aa93fde868140c48604a328844f2b1c553d020bdc9db06"
-    },
-    {
-      "sample_id": "tomato-septoria-leaf-spot",
-      "crop": "tomato",
-      "expected_dataset_label": "Tomato___Septoria_leaf_spot",
-      "asset_path": "/demo-crops/tomato/septoria-leaf-spot.jpg",
-      "dataset_name": "PlantVillage",
-      "source_url": "https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/7f7ecc7e1eaca78107e3affe7cb5abd9427e139a/raw/color/Tomato___Septoria_leaf_spot/002533c1-722b-44e5-9d2e-91f7747b2543___Keller.St_CG%201831.JPG",
-      "license": "CC BY-SA 3.0",
-      "attribution": "PlantVillage · Hughes and Salathé",
-      "source_revision": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
-      "sha256": "8e7a02dc0443207b328b1fb797515de3970eef70a9df7e398bfdc9dcc2e69f71"
-    },
-    {
-      "sample_id": "potato-healthy",
-      "crop": "potato",
-      "expected_dataset_label": "Potato___healthy",
-      "asset_path": "/demo-crops/potato/healthy.jpg",
-      "dataset_name": "PlantVillage",
-      "source_url": "https://raw.githubusercontent.com/spMohanty/PlantVillage-Dataset/7f7ecc7e1eaca78107e3affe7cb5abd9427e139a/raw/color/Potato___healthy/00fc2ee5-729f-4757-8aeb-65c3355874f2___RS_HL%201864.JPG",
-      "license": "CC BY-SA 3.0",
-      "attribution": "PlantVillage · Hughes and Salathé",
-      "source_revision": "7f7ecc7e1eaca78107e3affe7cb5abd9427e139a",
-      "sha256": "1c057430715c288100b64ac6136b69f23f8708f92e7e4f0410ac16b110325946"
-    },
-    {
-      "sample_id": "non-plant-grid",
-      "crop": "tomato",
-      "expected_dataset_label": "Non-plant calibration grid",
-      "asset_path": "/demo-crops/other/calibration-grid.png",
-      "dataset_name": "KisanMitra negative control",
-      "source_url": "https://github.com/sukrut07/KisanMitra",
-      "license": "CC0-1.0",
-      "attribution": "KisanMitra generated geometric fixture",
-      "source_revision": "local-fixture",
-      "sha256": "d284ee06b7361d5b47bbf760ac4ebd691677f45771f1af40e328afbf3e04d61b"
     }
   ]
 }

@@ -7,7 +7,7 @@ export interface PairState {
   farm_name: string;
   crop: string;
   status: "waiting" | "connected" | "captured" | "uploading" | "analyzing" | "completed" | "failed" | "expired" | "cancelled";
-  observation: Case | null;
+  observation: Pick<Case, "id" | "screening" | "created" | "reply" | "reviewer" | "read"> | null;
 }
 
 export function mobileLink(base: string, locale: string, token: string) {

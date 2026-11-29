@@ -125,7 +125,8 @@ def mount_scan_sessions(api, get_farm, save_observation):
         s.commit()
         response.headers["Cache-Control"] = "private, no-store"
         response.set_cookie(COOKIE, mobile, max_age=1200, httponly=True, samesite="strict", path=PREFIX,
-                            secure=get_settings().app_env == "production" or request.url.scheme == "https")
+                            secure=(get_settings().app_env == "production" or request.url.scheme == "https"
+                                    or get_settings().public_app_url.startswith("https://")))
         return snapshot(s, row)
 
     @api.get(PREFIX + "/mobile")
@@ -173,7 +174,7 @@ def mount_scan_sessions(api, get_farm, save_observation):
         record_event(s, row["farm_id"], actor, "scanner_analyzing", ident)
         s.commit()
         try:
-            result = save_observation(s, row["farm_id"], cycle, clean, note, [], actor)
+            result = save_observation(s, row["farm_id"], cycle, clean, note, [], actor, source="mobile_pairing")
             ok = s.execute(pairs.update().where(pairs.c.id == ident, pairs.c.status == "analyzing",
                 pairs.c.expires > time.time()).values(observation_id=result["id"], status="completed"))
             if not ok.rowcount:

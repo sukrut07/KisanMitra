@@ -4,6 +4,7 @@ from sqlalchemy import update
 from app.db import db, scan_sessions
 from app.main import api
 from test_crop_scanner import DEMO_CROPS_DIR, _create_plot, scanner_clients
+from test_workflow import clients
 
 PREFIX = "scan-sessions"
 
@@ -49,3 +50,12 @@ def test_expiry_and_manual_attempt_limit(scanner_clients):
     for _ in range(5):
         assert farmer.post(PREFIX + "/claim", json={"credential":"000000"}).status_code == 410
     assert farmer.post(PREFIX + "/claim", json={"credential":"000000"}).status_code == 429
+
+
+def test_only_scoped_account_can_start_or_monitor_a_scan(clients):
+    owner, other_farmer, expert, remote_expert = clients
+    farm = _create_plot(owner, "potato", "Scoped plot")
+    invite = expert.post(PREFIX, json={"farm_id": farm}).json()
+    for outsider in (other_farmer, remote_expert):
+        assert outsider.post(PREFIX, json={"farm_id": farm}).status_code == 404
+        assert outsider.get(f"{PREFIX}/{invite['id']}").status_code == 404

@@ -316,8 +316,10 @@ def observe(
     return result
 
 
-def save_observation(s, fid, cycle, image, note, additional, u):
+def save_observation(s, fid, cycle, image, note, additional, u, source=None):
     screening = intelligence.screen(image, cycle["crop"])
+    if source:
+        screening["source"] = source
     ident = s.execute(
         cases.insert().values(
             farm_id=fid,

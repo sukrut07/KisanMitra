@@ -1,5 +1,7 @@
 import { translated } from "../lib/locales";
 const lines = {
+  recentMobile: ["Recent mobile scans", "अलीकडील मोबाइल तपासण्या", "हाल की मोबाइल जाँच"],
+  confirmCrop: ["Check the selected crop or retake the photo.", "निवडलेले पीक तपासा किंवा पुन्हा फोटो घ्या.", "चुनी गई फसल जाँचें या फिर से तस्वीर लें।"],
   "connectCamera": ["Connect mobile camera", "मोबाइल कॅमेरा जोडा", "मोबाइल कैमरा जोड़ें"],
   "closePair": ["Close", "बंद करा", "बंद करें"],
   "pairUnavailable": ["Connection unavailable. Check the code or request a new link.", "जोडणी उपलब्ध नाही. कोड तपासा किंवा नवीन दुवा घ्या.", "कनेक्शन उपलब्ध नहीं है। कोड जाँचें या नया लिंक लें।"],

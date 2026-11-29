@@ -38,3 +38,34 @@ test("paired scanner and dashboard share one case and expert reply", async ({pag
     }
   } finally { await phoneContext.close(); }
 });
+
+test("manual pairing accepts the code once and supports a camera capture", async ({ page, browser }) => {
+  const password = process.env.KM_TEST_PASSWORD;
+  await page.request.post("/api/v1/register", {data:{name:"manual-grower",password}});
+  const farm = await page.request.post("/api/v1/farms", {data:{name:"Manual plot",district:"Pune",area:1,
+    soil:"Loam",irrigation:"Drip",lat:18.52,lon:73.86,crop:"tomato",sown:"2026-10-01"}});
+  const invitation = await page.request.post("/api/v1/scan-sessions",{data:{farm_id:(await farm.json()).id}});
+  const {id,code} = await invitation.json();
+  const mobile = await browser.newContext({viewport:{width:390,height:844}});
+  try {
+    const phone = await mobile.newPage();
+    await phone.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width=320;canvas.height=240;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle="#385c2b";ctx.fillRect(0,0,320,240);
+        return canvas.captureStream(15);
+      };
+    });
+    await phone.goto("/en/scan");
+    await phone.getByLabel("Pairing code").fill(code);
+    await phone.getByRole("button",{name:"Connect to dashboard"}).click();
+    await phone.getByRole("button",{name:"Start camera"}).click();
+    await phone.getByRole("button",{name:"Capture",exact:true}).click();
+    await phone.getByRole("button",{name:"Analyze crop"}).click();
+    await expect(phone.locator(".km-screening-result")).toBeVisible();
+    expect((await (await page.request.get("/api/v1/scan-sessions/"+id)).json()).status).toBe("completed");
+    expect((await page.request.post("/api/v1/scan-sessions/claim",{data:{credential:code}})).status()).toBe(410);
+  } finally { await mobile.close(); }
+});

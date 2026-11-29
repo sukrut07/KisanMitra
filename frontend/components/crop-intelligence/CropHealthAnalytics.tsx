@@ -6,6 +6,7 @@ import { formatScreeningLabel } from "../../lib/crop-scanner";
 
 export function CropHealthAnalytics({ state, t }: { state: State; t: Translate }) {
   const cases = state.cases || [];
+  const recentMobile = cases.filter(c => c.screening.source === "mobile_pairing").slice(0, 5);
   const totalScans = cases.length;
   const preliminaryCount = cases.filter((c) => c.screening.status === "preliminary").length;
   const uncertainCount = cases.filter((c) =>
@@ -50,6 +51,12 @@ export function CropHealthAnalytics({ state, t }: { state: State; t: Translate }
         </div>
       </div>
 
+      {recentMobile.length > 0 && <div>
+        <h3>{t("recentMobile")}</h3>
+        <ul>{recentMobile.map(item => <li key={item.id}>
+          #{item.id} · {state.farms.find(f => f.id === item.farm_id)?.name} · {t(item.screening.status)}
+        </li>)}</ul>
+      </div>}
       {chartData.length > 0 && (
         <div style={{ width: "100%", height: 220, marginTop: 12 }}>
           <ResponsiveContainer width="100%" height="100%">
