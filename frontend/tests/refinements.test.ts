@@ -27,6 +27,11 @@ describe("localization catalogs & utilities", () => {
       "Farmer workspace",
       "Expert dashboard",
       "Reset demo session",
+      "Upload Image",
+      "Live Camera",
+      "Try Demo Crop",
+      "Top model softmax scores",
+      "Total scans",
     ];
     for (const loc of regionalLocales) {
       const catalogPath = path.join(process.cwd(), "messages", `${loc}.json`);

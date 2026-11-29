@@ -204,6 +204,9 @@ test("localized article survives reload and plays the Hindi sample", async ({ pa
   await page.reload();
   await expect(page.getByRole("heading", { name: "खेती के फैसलों के पीछे का विज्ञान" })).toBeVisible();
   await page.locator("a.km-brand").click();
+  await expect(page).toHaveURL(/\/hi\/dashboard$/);
+  await page.getByRole("link", { name: "मुखपृष्ठ" }).first().click();
+  await expect(page).toHaveURL(/\/hi$/);
   await expect(page.locator(".km-brand img")).toHaveAttribute("src", "/brand/logo.svg#light");
   await page.locator("#farmers").getByRole("button", { name: "सुनें" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-spoken", /^hi-IN .*खेत/);
