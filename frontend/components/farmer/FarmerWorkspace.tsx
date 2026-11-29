@@ -32,6 +32,7 @@ import {
 import { Diary, flushDiary, Soil } from "../../app/records";
 import { History } from "../../app/network";
 import { AuthShell } from "../shared/AuthShell";
+import { ConnectCamera } from "../mobile-connect/ConnectCamera";
 import { LanguageOptions } from "../shared/LanguageOptions";
 import { BrandMark } from "../BrandMark";
 import {
@@ -449,6 +450,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                   </section>
                 )}
 
+                {tab === "cases" && <ConnectCamera state={state} locale={locale} />}
                 {tab === "cases" && (
                   <Observations
                     t={t}

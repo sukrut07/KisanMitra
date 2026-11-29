@@ -87,7 +87,7 @@ test("camera capture, stream cleanup, camera switch, upload, demo crop gallery, 
 
   // Test Try Demo Crop gallery -> renders genuine manifest items & runs Try Scan
   await page.getByRole("tab", { name: "Try Demo Crop" }).click();
-  await expect(page.locator(".km-demo-crop-card")).toHaveCount(9);
+  await expect(page.locator(".km-demo-crop-card")).toHaveCount(14);
   await page.locator(".km-demo-crop-card button", { hasText: "Try Scan" }).first().click();
   await expect(page.locator(".km-screening-result")).toBeVisible();
 

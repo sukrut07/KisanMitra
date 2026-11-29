@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Camera, Flashlight, Maximize2, RefreshCw, RotateCcw, SwitchCamera, ZoomIn } from "lucide-react";
 import { useCamera } from "../../hooks/useCamera";
 import type { Translate } from "../../app/panels";
@@ -21,6 +21,8 @@ export function CameraScanner({
 }) {
   const cam = useCamera();
   const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => { if (selectedFile) cam.stop(); }, [selectedFile, cam.stop]);
 
   return (
     <div className={`km-camera-box ${expanded ? "is-fullscreen" : ""}`}>

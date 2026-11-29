@@ -58,7 +58,16 @@ export function ConnectCamera({ state, locale }: {state:State; locale:string}) {
     } catch { fail(t("pairUnavailable")); }
     finally { wait(false); }
   }
+  useEffect(() => {
+    const saved = Number(sessionStorage.getItem(storage));
+    if (saved && sessionStorage.getItem(storage + "-open")) {
+      setId(saved);
+      show(true);
+      if (!dialog.current?.open) dialog.current?.showModal();
+    }
+  }, [storage]);
   function open() {
+    sessionStorage.setItem(storage + "-open", "1");
     show(true); dialog.current?.showModal();
     const saved = Number(sessionStorage.getItem(storage));
     if (!farmId && state.farms.length) select(state.farms[0].id);
@@ -68,13 +77,13 @@ export function ConnectCamera({ state, locale }: {state:State; locale:string}) {
   const seconds = Math.max(0, Math.ceil((info?.expires || invite?.expires || 0) - now / 1000));
   return <>
     <button disabled={!state.farms.length} onClick={open}><Smartphone size={17}/>{t("connectCamera")}</button>
-    <dialog className="km-pair-dialog" ref={dialog} onClose={() => show(false)}>
+    <dialog className="km-pair-dialog" ref={dialog} onClose={() => { show(false); sessionStorage.removeItem(storage + "-open"); }}>
       <div className="heading"><h2>{t("connectCamera")}</h2><button aria-label={t("closePair")} className="iconbtn" onClick={() => dialog.current?.close()}><X/></button></div>
       <label>{t("myFarm")}<select value={farmId} disabled={busy} onChange={event => {
         const next = +event.target.value; select(next); void generate(next);
       }}>{state.farms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
       {info?.observation ? <ScreeningResults t={t} locale={locale} caseItem={info.observation}
-        farmName={info.farm_name} cropName={info.crop} imageSrc={workspaceUrl("/cases/"+info.observation.id+"/image")} expert/> :
+        farmName={info.farm_name} cropName={info.crop} imageSrc={workspaceUrl("/cases/"+info.observation.id+"/image")} expert={state.user.role === "expert"}/> :
         <div className="km-invitation">
           {status === "waiting" && invite && seconds > 0 && <>
             {qr && <img src={qr} width="216" height="216" alt={t("scanQr")}/>}

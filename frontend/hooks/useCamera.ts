@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export type CameraStatus = "idle" | "requesting" | "active" | "denied" | "unavailable" | "error";
 
 export function useCamera() {
+  const generation = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [status, setStatus] = useState<CameraStatus>("idle");
@@ -17,6 +18,7 @@ export function useCamera() {
   const [zoom, setZoom] = useState(1);
 
   const stop = useCallback(() => {
+    generation.current++;
     const stream = streamRef.current;
     if (stream) {
       stream.getTracks().forEach((track) => track.stop());
@@ -65,6 +67,7 @@ export function useCamera() {
         streamRef.current = null;
       }
 
+      const request = ++generation.current;
       const nextFacing = opts?.facing || facingMode;
       const targetDevice = opts?.deviceId ?? activeDeviceId;
       setStatus("requesting");
@@ -76,6 +79,7 @@ export function useCamera() {
           : { facingMode: { ideal: nextFacing }, width: { ideal: 1280 }, height: { ideal: 960 } };
 
         const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+        if (generation.current !== request) { stream.getTracks().forEach(track => track.stop()); return; }
         streamRef.current = stream;
 
         const videoEl = videoRef.current;
@@ -96,6 +100,7 @@ export function useCamera() {
 
         setStatus("active");
       } catch (err) {
+        if (generation.current !== request) return;
         const name = err instanceof DOMException ? err.name : "";
         if (name === "NotAllowedError" || name === "PermissionDeniedError") {
           setStatus("denied");
@@ -178,6 +183,7 @@ export function useCamera() {
 
   useEffect(() => {
     return () => {
+      generation.current++;
       const stream = streamRef.current;
       if (stream) {
         stream.getTracks().forEach((track) => track.stop());
