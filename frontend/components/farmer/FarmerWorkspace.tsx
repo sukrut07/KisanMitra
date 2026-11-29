@@ -313,14 +313,6 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                         ))}
                       </select>
                     </label>
-                    <div className="km-farmer-quick-actions">
-                      <button type="button" className="secondary" onClick={() => open("cases")}>
-                        <Camera size={15} /> {t("scan")}
-                      </button>
-                      <button type="button" className="secondary" onClick={() => open("diary")}>
-                        <NotebookPen size={15} /> {t("diary")}
-                      </button>
-                    </div>
                   </div>
                 )}
 
@@ -449,7 +441,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
                     <Ask key={farm.id} t={t} farm={farm} locale={locale} update={update} />
 
-                    <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={2} />
+                    <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={1} />
                   </div>
                 )}
 

@@ -90,7 +90,12 @@ export function Overview({
     .join(",");
 
   const action = (tab: string) => (
-    <button type="button" className="km-card-link" aria-label={t(tab)} onClick={() => onNavigate(tab)}>
+    <button
+      type="button"
+      className="km-card-link"
+      aria-label={`${t("viewAnalytics")} · ${t(tab)}`}
+      onClick={() => onNavigate(tab)}
+    >
       <ArrowUpRight size={17} />
     </button>
   );
