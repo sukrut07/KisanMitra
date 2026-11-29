@@ -1,0 +1,38 @@
+# API Reference
+
+All routes share prefix `/api/v1`. Interactive Swagger schema is available at `/docs` on the FastAPI backend and exported in `docs/openapi.json`.
+
+## Auth & Session
+- `POST /api/v1/register` — Register farmer account in `"Maharashtra pilot"`, issue `km_session` HttpOnly cookie.
+- `POST /api/v1/login` — Authenticate farmer or expert, issue `km_session`.
+- `POST /api/v1/logout` — Revoke session digest and clear cookie.
+- `GET /api/v1/health` — Database liveness probe.
+
+## Farms, Twin, Cycles & Water
+- `POST /api/v1/farms` — Farmer-only farm + initial cycle + stage calendar creation.
+- `POST /api/v1/farms/{fid}/cycles` — Register new crop cycle (`tomato`, `potato`, `pepper`, `onion`, `soybean`, `wheat`, `rice`, `maize`).
+- `GET /api/v1/workspace` — Scoped snapshot (`user`, `farms`, `cycles`, `cases`, `actions`, `events`, `photos`, `diary`, `soil_reports`, `alerts`, `revisions`, `stats`).
+- `GET /api/v1/farms/{fid}/twin` — Aggregated Farm Digital Twin JSON (`crop_stage`, `weather`, `soil_profile`, `water_budget`, `calendar`, `observations`, `alerts`, `events`).
+- `POST /api/v1/farms/{fid}/water-logs` — Idempotent (`request_id`) farmer irrigation volume log.
+- `POST /api/v1/scenarios` & `POST /api/v1/farms/{fid}/scenarios/compare` — Deterministic FAO-56 scenario math.
+
+## Weather, Calendar, Alerts & SSE
+- `GET /api/v1/farms/{fid}/weather` — Cached (30m) / live / stale (24h) Open-Meteo forecast; triggers `reassess_calendar_for_weather`.
+- `POST /api/v1/actions/{aid}/complete` — Mark field activity complete.
+- `POST /api/v1/calendar/revisions/{rev_id}/confirm` — Confirm weather-triggered reschedule.
+- `GET /api/v1/alerts` & `POST /api/v1/alerts/{alid}/read` — Deduplicated farm alerts.
+- `GET /api/v1/preferences` & `PUT /api/v1/preferences` — Notification & surveillance consent preferences.
+- `GET /api/v1/events/stream` — Authenticated Server-Sent Events stream scoped to `owner`/`org`.
+
+## Observations, OCR, Surveillance & AI
+- `POST /api/v1/farms/{fid}/observations` — Multi-photo upload (`photo`, `plant_photo`, `detail_photo`, `field_photo`) + ONNX screening + case creation.
+- `GET /api/v1/cases/{cid}/image` & `/photos/{pid}` — Scoped private JPEG responses (`no-store`).
+- `POST /api/v1/cases/{cid}/review`, `/read`, `/priority`, `/request-info` — Expert review loop.
+- `POST /api/v1/farms/{fid}/diary` — Idempotent field/voice diary entry.
+- `POST /api/v1/farms/{fid}/soil/extract`, `/soil/confirm`, `GET /soil/{rid}/document` — Soil Health Card OCR & verification.
+- `POST /api/v1/farms/{fid}/ask` & `GET /api/v1/agent-runs` — Controlled agent workflow & sanitized traces.
+- `GET /api/v1/surveillance` — Expert Haversine DBSCAN clustering over consented farms.
+- `POST /api/v1/rotation/plan`, `POST /api/v1/suitability/estimate` — Deterministic rotation & suitability baseline.
+- `GET /api/v1/knowledge`, `POST /api/v1/knowledge`, `GET /api/v1/models`, `GET /api/v1/impact`.
+- `GET /api/v1/voice/status`, `POST /api/v1/voice/transcribe`, `/synthesize`, `/parse-diary`.
+- `GET /api/v1/public/models-summary`, `GET /api/v1/public/weather-preview` — Public unauthenticated summaries.

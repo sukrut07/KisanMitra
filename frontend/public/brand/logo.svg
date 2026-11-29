@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="light" viewBox="0 0 230 64">
+  <path fill="#749e3d" d="M29 41C14 41 6 32 7 19c12 1 20 7 22 22Z"/>
+  <path fill="#56862f" d="M29 43C24 23 36 9 58 6c1 18-8 34-25 37 4-10 9-17 15-24-9 6-15 15-19 24Z"/>
+  <path fill="none" stroke="#779e49" stroke-width="3.5" stroke-linecap="round" d="M9 47q21-8 44-1M16 53q16-6 30-3M24 57q9-3 15-2"/>
+<style>:target text { fill: #f3f2e9 }</style><text x="68" y="43" font-family="Arial, sans-serif" font-size="34" letter-spacing="-1.5" font-weight="700" fill="#173f2c">KisanMitra</text></svg>

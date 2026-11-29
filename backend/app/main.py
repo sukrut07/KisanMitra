@@ -1,0 +1,450 @@
+import secrets
+from datetime import date, datetime
+import time
+from typing import Literal
+from zoneinfo import ZoneInfo
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from pydantic import BaseModel, Field
+from sqlalchemy import select, update, text
+
+from . import intelligence
+from .agents import run_farm_agent
+from .agronomy import generate_stage_calendar, reassess_calendar_for_weather, upsert_alert
+from .assistant import Question
+from .db import (
+    actions,
+    calendar_revisions,
+    case_photos,
+    cases,
+    cycles,
+    db,
+    events,
+    farm_alerts,
+    farms,
+    field_notes,
+    record_event,
+    runs,
+    snapshots,
+    soil_reports,
+    users,
+)
+from .records import connect
+from .routes_v2 import mount_v2_routes
+from .config import get_settings
+from .security import Account, add_account, issue, Name, current, router
+
+from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    s = get_settings()
+    if s.demo_mode and s.demo_database_url.startswith("sqlite"):
+        from .db import engine, metadata
+        metadata.create_all(engine, checkfirst=True)
+    yield
+
+
+api = FastAPI(title="KisanMitra", version="2.0", lifespan=_lifespan)
+P = "/api/v1"
+api.include_router(router)
+
+
+class Planting(BaseModel):
+    crop: Literal["tomato", "onion", "soybean", "potato", "pepper", "wheat", "rice", "maize"]
+    variety: str = Field(default="", max_length=80)
+    sown: date
+
+
+class Farm(Planting):
+    name: Name
+    district: Name
+    area: float = Field(gt=0, le=100000, description="Acres")
+    soil: Name
+    irrigation: Name
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
+class Review(BaseModel):
+    reply: str = Field(min_length=2, max_length=4000, pattern=r"\S")
+
+
+def scope(u):
+    q = select(farms.c.id).join(users).where(users.c.org == u["org"])
+    return q.where(farms.c.owner == u["id"]) if u["role"] == "farmer" else q
+
+
+def role(u, required):
+    if u["role"] != required:
+        raise HTTPException(403, "Account role cannot perform this operation")
+
+
+def get_farm(s, u, fid):
+    row = (
+        s.execute(select(farms).where(farms.c.id == fid, farms.c.id.in_(scope(u))))
+        .mappings()
+        .first()
+    )
+    if not row:
+        raise HTTPException(404, "Farm unavailable")
+    return row
+
+
+def plant(s, fid, data):
+    ident = s.execute(
+        cycles.insert().values(
+            farm_id=fid, crop=data.crop, variety=data.variety, sown=data.sown
+        )
+    ).inserted_primary_key[0]
+    generate_stage_calendar(s, fid, data.crop, data.sown, today())
+    return ident
+
+
+def today():
+    return datetime.now(ZoneInfo("Asia/Kolkata")).date()
+
+
+@api.get(P + "/health")
+def health(s=Depends(db)):
+    s.execute(text("SELECT 1"))
+    return {"status": "ok"}
+
+
+@api.get(P + "/demo/status")
+def demo_status():
+    return {"enabled": get_settings().demo_mode}
+
+
+@api.post(P + "/demo/session")
+def demo_session(request: Request, response: Response, workspace: Literal["farmer", "expert"], s=Depends(db)):
+    if not get_settings().demo_mode:
+        raise HTTPException(404, "Demo mode disabled")
+    try:
+        user = current(request, s)
+        if user["org"].startswith("Demo-") and user["role"] == workspace:
+            return {"created": False}
+    except HTTPException as exc:
+        if exc.status_code != 401:
+            raise
+    org = "Demo-" + secrets.token_hex(16)
+    for role_name in ("farmer", "expert"):
+        account = Account(name=f"{org}-{role_name}", password=secrets.token_urlsafe(32))
+        ident = add_account(s, account, role_name, org, commit=False)
+        issue(s, ident, response, cookie="km_demo_" + role_name, commit=False)
+        if role_name == "farmer":
+            farm_id = s.execute(farms.insert().values(owner=ident, name="Demo · Pune", district="Pune",
+                area=1, soil="Loam", irrigation="Drip", lat=18.52, lon=73.86)).inserted_primary_key[0]
+            plant(s, farm_id, Planting(crop="tomato", sown=today()))
+    s.commit()
+    return {"created": True}
+
+
+@api.post(P + "/farms", status_code=201)
+def add_farm(data: Farm, u=Depends(current), s=Depends(db)):
+    role(u, "farmer")
+    ident = s.execute(
+        farms.insert().values(
+            owner=u["id"], **data.model_dump(exclude={"crop", "variety", "sown"})
+        )
+    ).inserted_primary_key[0]
+    plant(s, ident, data)
+    record_event(s, ident, u, "farm_registered", ident)
+    s.commit()
+    return {"id": ident}
+
+
+@api.post(P + "/farms/{fid}/cycles", status_code=201)
+def cycle(fid: int, data: Planting, u=Depends(current), s=Depends(db)):
+    role(u, "farmer")
+    get_farm(s, u, fid)
+    ident = plant(s, fid, data)
+    record_event(s, fid, u, "planting", ident)
+    s.commit()
+    return {"id": ident}
+
+
+@api.get(P + "/workspace")
+def workspace(u=Depends(current), s=Depends(db)):
+    ids = scope(u)
+
+    def rows(q):
+        return [dict(row) for row in s.execute(q).mappings()]
+
+    fields = rows(select(farms).where(farms.c.id.in_(ids)).order_by(farms.c.id.desc()))
+    observations = rows(
+        select(*(c for c in cases.c if c.name != "image"))
+        .where(cases.c.farm_id.in_(ids))
+        .order_by(cases.c.id.desc())
+    )
+    tasks = rows(
+        select(actions).where(actions.c.farm_id.in_(ids)).order_by(actions.c.due, actions.c.id)
+    )
+    return {
+        "user": u,
+        "farms": fields,
+        "cycles": rows(
+            select(cycles).where(cycles.c.farm_id.in_(ids)).order_by(cycles.c.id.desc())
+        ),
+        "cases": observations,
+        "actions": tasks,
+        "events": rows(
+            select(events).where(events.c.farm_id.in_(ids)).order_by(events.c.id.desc()).limit(500)
+        ),
+        "photos": rows(
+            select(case_photos.c.id, case_photos.c.case_id, case_photos.c.view)
+            .join(cases)
+            .where(cases.c.farm_id.in_(ids))
+        ),
+        "diary": rows(
+            select(field_notes)
+            .where(field_notes.c.farm_id.in_(ids))
+            .order_by(field_notes.c.occurred.desc(), field_notes.c.id.desc())
+        ),
+        "soil_reports": rows(
+            select(*(c for c in soil_reports.c if c.name != "document"))
+            .where(soil_reports.c.farm_id.in_(ids), soil_reports.c.confirmed.is_(True))
+            .order_by(soil_reports.c.measured.desc())
+        ),
+        "alerts": rows(
+            select(farm_alerts)
+            .where(farm_alerts.c.farm_id.in_(ids))
+            .order_by(farm_alerts.c.created.desc())
+            .limit(50)
+        ),
+        "revisions": rows(
+            select(calendar_revisions)
+            .where(calendar_revisions.c.farm_id.in_(ids))
+            .order_by(calendar_revisions.c.id.desc())
+            .limit(50)
+        ),
+        "stats": {
+            "farms": len(fields),
+            "area": round(sum(f["area"] for f in fields), 2),
+            "pending": sum(x["reply"] is None for x in observations),
+            "done": sum(x["done"] for x in tasks),
+        },
+    }
+
+
+def farm_forecast(s, farm):
+    latest = (
+        s.execute(
+            select(snapshots)
+            .where(snapshots.c.farm_id == farm["id"])
+            .order_by(snapshots.c.fetched.desc())
+            .limit(1)
+        )
+        .mappings()
+        .first()
+    )
+    if latest and time.time() - latest["fetched"] < 1800:
+        return {**latest["forecast"], "status": "cached"}
+    try:
+        result = intelligence.forecast(farm["lat"], farm["lon"])
+    except HTTPException:
+        if latest and time.time() - latest["fetched"] < 86400:
+            return {**latest["forecast"], "status": "stale"}
+        raise
+    if result["status"] != "stale" and (
+        not latest or result["fetched"] != latest["forecast"]["fetched"]
+    ):
+        s.execute(
+            snapshots.insert().values(
+                farm_id=farm["id"],
+                forecast=result,
+                fetched=int(datetime.fromisoformat(result["fetched"]).timestamp()),
+            )
+        )
+        reassess_calendar_for_weather(s, farm["id"], result, today())
+        s.commit()
+    return result
+
+
+@api.get(P + "/farms/{fid}/weather")
+def weather(fid: int, u=Depends(current), s=Depends(db)):
+    farm = get_farm(s, u, fid)
+    result = farm_forecast(s, farm)
+    day = next((d for d in result["days"] if d["date"] == today().isoformat()), None)
+    advice = None
+    if day and result["status"] != "stale":
+        advice = "rain_check" if day["rain"] > 0 else "moisture_check"
+    return {**result, "advice": advice}
+
+
+@api.post(P + "/scenarios")
+def scenarios(data: intelligence.Scenario, u=Depends(current)):
+    return data.calculate()
+
+
+@api.post(P + "/farms/{fid}/observations", status_code=201)
+def observe(
+    fid: int,
+    photo: UploadFile = File(),
+    note: str = Form("", max_length=2000),
+    plant_photo: UploadFile | None = File(None),
+    detail_photo: UploadFile | None = File(None),
+    field_photo: UploadFile | None = File(None),
+    u=Depends(current),
+    s=Depends(db),
+):
+    role(u, "farmer")
+    get_farm(s, u, fid)
+    cycle = (
+        s.execute(
+            select(cycles).where(cycles.c.farm_id == fid).order_by(cycles.c.id.desc())
+        )
+        .mappings()
+        .first()
+    )
+    if not cycle:
+        raise HTTPException(422, "Register a planting cycle before submitting an observation")
+    image = intelligence.clean_photo(photo.file.read(5 * 1024**2 + 1))
+    additional = [
+        (view, intelligence.clean_photo(f.file.read(5 * 1024**2 + 1)))
+        for view, f in (("plant", plant_photo), ("detail", detail_photo), ("field", field_photo))
+        if f
+    ]
+    screening = intelligence.screen(image, cycle["crop"])
+    ident = s.execute(
+        cases.insert().values(
+            farm_id=fid,
+            cycle_id=cycle["id"],
+            image=image,
+            note=note,
+            screening=screening,
+            created=int(time.time()),
+            priority="high" if screening.get("status") == "preliminary" and not str(screening.get("label", "")).endswith("healthy") else "normal",
+            follow_up_requested=False,
+        )
+    ).inserted_primary_key[0]
+    for view, attachment in additional:
+        s.execute(case_photos.insert().values(case_id=ident, view=view, image=attachment))
+    if screening.get("status") in ("preliminary", "uncertain"):
+        upsert_alert(
+            s,
+            fid,
+            kind="screening_result",
+            severity="info",
+            dedup_key=f"screening:{ident}",
+            title="Crop screening logged for expert review",
+            message=f"Preliminary status: {screening.get('status')} ({screening.get('label', 'awaiting verification')}).",
+            payload={"case_id": ident, "screening": screening},
+        )
+    record_event(s, fid, u, "observe", ident)
+    s.commit()
+    return {"id": ident, "screening": screening}
+
+
+@api.get(P + "/cases/{cid}/image")
+def image(cid: int, u=Depends(current), s=Depends(db)):
+    photo = s.scalar(
+        select(cases.c.image).where(cases.c.farm_id.in_(scope(u)), cases.c.id == cid)
+    )
+    if not photo:
+        raise HTTPException(404, "Observation unavailable")
+    return Response(
+        photo, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"}
+    )
+
+
+@api.post(P + "/cases/{cid}/review")
+def review(cid: int, data: Review, u=Depends(current), s=Depends(db)):
+    role(u, "expert")
+    changed = s.execute(
+        update(cases)
+        .where(
+            cases.c.farm_id.in_(scope(u)), cases.c.id == cid, cases.c.reply.is_(None)
+        )
+        .values(reply=data.reply.strip(), reviewer=u["name"], follow_up_requested=False)
+    )
+    if not changed.rowcount:
+        raise HTTPException(409, "Case unavailable or already reviewed")
+    fid = s.scalar(select(cases.c.farm_id).where(cases.c.id == cid))
+    upsert_alert(
+        s,
+        fid,
+        kind="expert_reply",
+        severity="info",
+        dedup_key=f"expert_reply:{cid}",
+        title=f"Expert advisory from {u['name']}",
+        message=data.reply.strip()[:280],
+        payload={"case_id": cid, "reviewer": u["name"]},
+    )
+    record_event(s, fid, u, "review", cid)
+    s.commit()
+    return {"ok": True}
+
+
+@api.post(P + "/cases/{cid}/read")
+def read(cid: int, u=Depends(current), s=Depends(db)):
+    role(u, "farmer")
+    if not s.execute(
+        update(cases)
+        .where(
+            cases.c.farm_id.in_(scope(u)), cases.c.id == cid, cases.c.reply.is_not(None)
+        )
+        .values(read=True)
+    ).rowcount:
+        raise HTTPException(404, "Reply unavailable")
+    s.commit()
+    return {"ok": True}
+
+
+@api.post(P + "/actions/{aid}/complete")
+def complete(aid: int, u=Depends(current), s=Depends(db)):
+    role(u, "farmer")
+    if not s.execute(
+        update(actions)
+        .where(actions.c.farm_id.in_(scope(u)), actions.c.id == aid)
+        .values(done=True)
+    ).rowcount:
+        raise HTTPException(404, "Action unavailable")
+    s.commit()
+    return {"ok": True}
+
+
+@api.post(P + "/farms/{fid}/ask")
+def ask(fid: int, data: Question, u=Depends(current), s=Depends(db)):
+    farm = get_farm(s, u, fid)
+    res = run_farm_agent(s, farm, data.question, data.locale, today(), farm_forecast)
+    s.execute(
+        runs.insert().values(
+            farm_id=fid, intent=res["intent"], created=int(time.time()), trace=res["trace"]
+        )
+    )
+    s.commit()
+    return res
+
+
+@api.get(P + "/agent-runs")
+def agent_runs(u=Depends(current), s=Depends(db)):
+    role(u, "expert")
+    return [
+        dict(r)
+        for r in s.execute(
+            select(runs)
+            .where(runs.c.farm_id.in_(scope(u)))
+            .order_by(runs.c.id.desc())
+            .limit(50)
+        ).mappings()
+    ]
+
+
+connect(api, P, get_farm, role)
+mount_v2_routes(api, P, get_farm, role, scope, today)
+
+
+@api.get(P + "/cases/{cid}/photos/{pid}")
+def case_attachment(cid: int, pid: int, u=Depends(current), s=Depends(db)):
+    image = s.scalar(
+        select(case_photos.c.image)
+        .join(cases)
+        .where(cases.c.farm_id.in_(scope(u)), cases.c.id == cid, case_photos.c.id == pid)
+    )
+    if not image:
+        raise HTTPException(404, "Photo unavailable")
+    return Response(
+        image, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"}
+    )

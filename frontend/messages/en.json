@@ -1,0 +1,30 @@
+{
+  "brand": "KisanMitra",
+  "locales": { "en": "English", "mr": "मराठी", "hi": "हिन्दी" },
+  "nav": {
+    "home": "Home",
+    "technology": "Our Technology",
+    "crops": "Crop Intelligence",
+    "forFarmers": "For Farmers",
+    "forOrganizations": "For Organizations",
+    "about": "About",
+    "farmerApp": "Open Farmer App",
+    "dashboard": "Dashboard"
+  },
+  "farmer": {
+    "tabs": ["Home", "My Farm", "Scan", "Calendar", "Diary"],
+    "actions": {
+      "registerFarm": "Register a farm",
+      "requestReview": "Request expert review",
+      "saveOffline": "Save advisory offline"
+    }
+  },
+  "dashboard": {
+    "modules": [
+      "Overview", "Farm Network", "Climate Intelligence", "Crop Health",
+      "Soil Intelligence", "Irrigation Intelligence", "Farm Simulator",
+      "Disease Surveillance", "Agricultural Calendar", "Expert Cases",
+      "Knowledge Library", "AI Agent Monitor", "Impact Analytics", "Settings"
+    ]
+  }
+}

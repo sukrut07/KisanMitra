@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: kisanmitra
+      POSTGRES_USER: kisan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set a URL-safe password}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kisan -d kisanmitra"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://kisan:${POSTGRES_PASSWORD}@db/kisanmitra
+      VISION_MODEL_PATH: ${VISION_MODEL_PATH:-}
+      APP_ENV: ${APP_ENV:-development}
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: [models:/models]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+  frontend:
+    build: ./frontend
+    ports: ["3000:3000"]
+    depends_on:
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/en/farmer').then(r=>process.exit(r.ok?0:1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+volumes:
+  database:
+  models:

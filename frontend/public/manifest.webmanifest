@@ -1,0 +1,26 @@
+{
+  "name": "KisanMitra Farmer Workspace",
+  "short_name": "KisanMitra",
+  "start_url": "/mr/farmer",
+  "display": "standalone",
+  "background_color": "#f6f7f1",
+  "theme_color": "#18392b",
+  "icons": [
+    {
+      "src": "/icon192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/brand/maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

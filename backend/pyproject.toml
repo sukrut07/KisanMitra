@@ -1,0 +1,25 @@
+[project]
+name = "kisanmitra-api"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "sqlalchemy>=2,<3",
+    "alembic",
+    "httpx",
+    "pillow",
+    "python-multipart",
+    "psycopg[binary]",
+    "python-dotenv",
+    "pypdfium2>=5.15.2",
+    "pydantic-settings>=2.16.3",
+    "numpy>=2.4.6",
+]
+
+[project.optional-dependencies]
+vision = [
+    "onnxruntime>=1.32.0",
+]
+[dependency-groups]
+dev = ["pytest"]

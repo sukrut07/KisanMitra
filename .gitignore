@@ -1,0 +1,25 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+*.db*
+.pytest_cache/
+node_modules/
+.next*/
+test-results/
+playwright-report/
+.DS_Store
+*.log
+*.tsbuildinfo
+data/
+models/
+.local-expert
+
+.ruff_cache/
+
+# Application source catalogs belong in the checkout.
+!frontend/data/
+!backend/app/data/
+!docs/models/

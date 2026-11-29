@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+
+const VIEWPORTS = [
+  { name: "mobile", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "laptop", width: 1440, height: 900 },
+  { name: "desktop", width: 1920, height: 1080 },
+] as const;
+
+for (const vp of VIEWPORTS) {
+  test(`landing layout stays bounded with zero overflow or console errors (${vp.name} ${vp.width}x${vp.height})`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await page.goto("/mr", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector(".km-story-boundary");
+
+    // Scroll down into Soil, Climate, Crops, Dashboard, and Footer, then back up
+    const checkpoints = ["#technology", "#climate", "#crops", "#organizations", "footer"];
+    for (const sel of checkpoints) {
+      await page.locator(sel).first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(180);
+
+      // Assert no canvas or 3D renderer escapes .km-story-boundary into #crops onward
+      const overlapCheck = await page.evaluate(() => {
+        const boundary = document.querySelector(".km-story-boundary")?.getBoundingClientRect();
+        const crops = document.querySelector("#crops")?.getBoundingClientRect();
+        const renderer = document.querySelector(".km-atlas-renderer")?.getBoundingClientRect();
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          rendererOutsideBoundary:
+            Boolean(renderer && boundary) &&
+            (renderer!.bottom > boundary!.bottom + 2 || renderer!.top < boundary!.top - 2),
+          rendererOverlapsCrops:
+            Boolean(renderer && crops) &&
+            renderer!.bottom > crops!.top + 2 &&
+            renderer!.top < crops!.bottom - 2,
+        };
+      });
+      expect(overlapCheck.overflowX).toBe(false);
+      expect(overlapCheck.rendererOutsideBoundary).toBe(false);
+      expect(overlapCheck.rendererOverlapsCrops).toBe(false);
+    }
+
+    // Scroll back up cleanly
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("reduced motion disables WebGL canvases and localized Marathi/Gujarati labels render without leaks", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/mr");
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.locator(".km-dashboard-section")).not.toContainText("Farm Network");
+  await expect(page.locator(".km-impact-section")).not.toContainText("METRIC 01");
+
+  await page.getByLabel("Language").first().selectOption("gu");
+  await expect(page).toHaveURL(/\/gu$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "gu");
+  await expect(page.locator(".km-impact-section")).not.toContainText("METRIC 01");
+  await expect(page.locator("footer")).not.toContainText("Open Farmer App");
+});
+
+test("soil strata tabs and interactive scene controls toggle cleanly", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/en");
+  const heroStage = await page.locator(".km-hero-fallback-stage").boundingBox();
+  expect(heroStage && heroStage.height).toBeGreaterThanOrEqual(300);
+  await expect(page.locator(".km-hero-bg-wordmark")).toContainText("KisanMitra");
+  if (heroStage) {
+    await page.mouse.move(heroStage.x + heroStage.width * 0.5, heroStage.y + heroStage.height * 0.5);
+  }
+
+  await page.locator("#technology").scrollIntoViewIfNeeded();
+  const explodeBtn = page.getByRole("button", { name: "Separate layers" });
+  if (await explodeBtn.count()) {
+    await explodeBtn.click();
+    await expect(explodeBtn).toHaveAttribute("aria-pressed", "true");
+    const rainBtn = page.getByRole("button", { name: "Rainfall" });
+    await rainBtn.click();
+    await expect(rainBtn).toHaveAttribute("aria-pressed", "true");
+    const slot = page.locator(".km-soil-stage-slot");
+    const box = await slot.boundingBox();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.5, { steps: 5 });
+      await page.mouse.up();
+    }
+    await page.getByRole("button", { name: "Reset view" }).click();
+    await expect(explodeBtn).toHaveAttribute("aria-pressed", "false");
+  }
+  await page.getByRole("button", { name: /Root zone/i }).click();
+  await expect(page.locator(".km-layer-detail")).toContainText(/Effective root depth/i);
+});
