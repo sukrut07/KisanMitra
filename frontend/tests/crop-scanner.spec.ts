@@ -91,6 +91,16 @@ test("camera capture, stream cleanup, camera switch, upload, demo crop gallery, 
   await page.locator(".km-demo-crop-card button", { hasText: "Try Scan" }).first().click();
   await expect(page.locator(".km-screening-result")).toBeVisible();
 
+  // Expert signs into dashboard Crop Health analytics and inspects the submitted camera capture
+  await expertPage.goto("/en/dashboard");
+  await expertPage.getByLabel("Account name").fill("reviewer");
+  await expertPage.getByLabel("Password").fill(process.env.KM_TEST_PASSWORD!);
+  await expertPage.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expertPage.getByRole("button", { name: "Crop Health", exact: true }).click();
+  await expect(expertPage.getByRole("heading", { name: "Crop Health", level: 2 })).toBeVisible();
+  await expect(expertPage.locator(".stats")).toBeVisible();
+  await expect(expertPage.getByText("Captured from camera scanner").first()).toBeVisible();
+
   // Logo in marketing navigates cleanly to /[locale]/dashboard preserving language
   await page.goto("/hi");
   await page.locator("a.km-brand").click();

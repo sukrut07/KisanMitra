@@ -40,7 +40,7 @@ test("Marathi mobile farmer and independent expert complete a case", async ({
   await farmer.getByLabel("पिकाचा फोटो").setInputFiles("public/icon192.png");
   await farmer.getByLabel("निरीक्षण नोंदी").fill("Test observation");
   await farmer.getByRole("button", { name: "तज्ज्ञ परीक्षण मागवा" }).click();
-  await expect(farmer.getByText("तपासणी मॉडेल उपलब्ध नाही")).toBeVisible();
+  await expect(farmer.getByRole("heading", { name: "तपासणी मॉडेल उपलब्ध नाही" })).toBeVisible();
   await page.goto("/en/dashboard");
   await page.getByLabel("Account name").fill("reviewer");
   await page.getByLabel("Password").fill(process.env.KM_TEST_PASSWORD!);
@@ -48,8 +48,9 @@ test("Marathi mobile farmer and independent expert complete a case", async ({
   await expect(page.locator(".stats").getByText("Completed")).toBeVisible();
   await page.getByRole("button", { name: "Expert cases" }).click();
   await expect(page.getByText("Test observation")).toBeVisible();
-  await page.getByLabel("Expert response").fill("उद्या पुन्हा निरीक्षण नोंदवा.");
-  await page.getByRole("button", { name: "Send response" }).click();
+  const caseCard = page.locator("article", { hasText: "Test observation" });
+  await caseCard.getByLabel("Expert response").fill("उद्या पुन्हा निरीक्षण नोंदवा.");
+  await caseCard.getByRole("button", { name: "Send response" }).click();
   await expect(farmer.getByText("उद्या पुन्हा निरीक्षण नोंदवा.")).toBeVisible({
     timeout: 12000,
   });
@@ -205,7 +206,7 @@ test("localized article survives reload and plays the Hindi sample", async ({ pa
   await expect(page.getByRole("heading", { name: "खेती के फैसलों के पीछे का विज्ञान" })).toBeVisible();
   await page.locator("a.km-brand").click();
   await expect(page).toHaveURL(/\/hi\/dashboard$/);
-  await page.getByRole("link", { name: "मुखपृष्ठ" }).first().click();
+  await page.getByRole("link", { name: "होम" }).first().click();
   await expect(page).toHaveURL(/\/hi$/);
   await expect(page.locator(".km-brand img")).toHaveAttribute("src", "/brand/logo.svg#light");
   await page.locator("#farmers").getByRole("button", { name: "सुनें" }).click();
