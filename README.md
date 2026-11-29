@@ -6,9 +6,10 @@ A multilingual, software-first agricultural decision-support platform addressing
 
 - **Public Editorial Website**: `http://localhost:3000` (and `/[locale]/technology`, `/crops`, `/features`, `/impact`, `/for-farmers`, `/for-organizations`, `/about`)
 - **Farmer Mobile PWA**: `http://localhost:3000/en/farmer`, `/mr/farmer`, `/hi/farmer` (+ `gu`, `pa`, `kn`, `ta`, `te`, `bn`) with weather outlook, FAO-56 water planner, crop calendar, Soil Health Card entry, voice diary, and offline queueing
-- **Expert Intelligence Dashboard**: `http://localhost:3000/en/dashboard` with regional Leaflet cluster map, crop analytics, farm simulator, disease surveillance, knowledge library, and expert review workflows
+- **Expert Intelligence Dashboard**: `http://localhost:3000/en/dashboard` with regional Leaflet cluster map, integrated Mobile Connect & Crop Disease Scanner, crop analytics, farm simulator, disease surveillance, knowledge library, and expert review workflows
 - **Mobile QR Crop Scanner**: `http://localhost:3000/en/scan` with camera/upload screening, ConCaPlant ONNX leaf triage, preliminary advisories, and expert case sync
 - **NLP + Grounded Farm Chatbot**: Floating drawer and inline assistant across Farmer & Dashboard workspaces powered by [backend/app/nlp.py](backend/app/nlp.py) (entity/unit/rainfall/efficiency/crop extraction), deterministic FAO-56 & agronomy tools ([backend/app/agents.py](backend/app/agents.py)), reviewed knowledge retrieval ([backend/app/knowledge.py](backend/app/knowledge.py)), and optional Gemini / Groq synthesis grounded strictly in verified farm facts
+- **One-Click Live Demo & Firebase Auth**: Instant seeded 3-farm preview workspace (`POST /api/v1/auth/demo-preview`) alongside scrypt account login and optional Firebase Google Sign-In (`POST /api/v1/auth/firebase`)
 - **FastAPI Interactive API Docs**: `http://localhost:8010/docs`
 
 ## Supported Languages
@@ -44,7 +45,7 @@ Root [vercel.json](vercel.json) configures Vercel Services with two deployable s
 - `backend` (`root: "backend"`, `framework: "fastapi"`, `entrypoint: "main:app"`) exposed on `/api/(.*)`
 - `frontend` (`root: "frontend"`, `framework: "nextjs"`) exposed on `/(.*)`
 
-For production serverless deployment on Vercel, set `DATABASE_URL` to a managed PostgreSQL database (for example Neon/Supabase/Vercel Postgres) plus optional `GEMINI_API_KEY` / `GROQ_API_KEY` / `PUBLIC_APP_URL` environment variables.
+For production serverless deployment on Vercel, set `DATABASE_URL` to a managed PostgreSQL database (for example Neon/Supabase/Vercel Postgres) plus optional `GEMINI_API_KEY` / `GROQ_API_KEY` / `PUBLIC_APP_URL` and Firebase Auth (`NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_PROJECT_ID`) environment variables.
 
 See [.env.example](.env.example) for database, `VISION_MODEL_PATH`, `GROQ_*`, `GEMINI_*`, `BHASHINI_*`, and `KNOWLEDGE_PATH` configuration, [docs/PROBLEM_STATEMENT_MASTER.md](docs/PROBLEM_STATEMENT_MASTER.md), [docs/ARCHITECTURAL_WORKFLOW.md](docs/ARCHITECTURAL_WORKFLOW.md), [docs/TECH_STACK.md](docs/TECH_STACK.md), and [docs/INDEX.md](docs/INDEX.md).
 

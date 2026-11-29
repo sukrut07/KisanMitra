@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     surveillance_eps_km: float = 25.0
     surveillance_min_samples: int = 2
 
+    firebase_project_id: str = ""
+    firebase_web_api_key: str = ""
+
 
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:

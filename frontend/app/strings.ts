@@ -456,6 +456,13 @@ const lines = {
   promptSummary: ["Give me a full farm summary", "शेताचा संपूर्ण आढावा द्या", "खेत का पूरा सारांश दें"],
   promptSoilWeather: ["Check soil pH and 7-day weather", "मातीचा pH आणि ७ दिवसांचे हवामान सांगा", "मिट्टी का pH और 7 दिन का मौसम बताएं"],
   promptReviewAlerts: ["Any expert replies or active alerts?", "तज्ज्ञांचे उत्तर किंवा सूचना आहेत का?", "कोई विशेषज्ञ उत्तर या अलर्ट है?"],
+  tryLiveDemo: ["Explore live demo (no sign-in)", "थेट डेमो पहा (लॉगिनशिवाय)", "लाइव डेमो देखें (बिना लॉगिन)"],
+  demoPreviewHint: ["Open a seeded 3-farm workspace immediately.", "३ शेतांसह तयार डेमो कार्यक्षेत्र लगेच उघडा.", "3 खेतों के साथ तैयार डेमो कार्यक्षेत्र तुरंत खोलें।"],
+  continueGoogle: ["Continue with Google (Firebase)", "Google (Firebase) द्वारे प्रवेश करा", "Google (Firebase) से साइन इन करें"],
+  firebaseReadyHint: ["Add NEXT_PUBLIC_FIREBASE_* & FIREBASE_PROJECT_ID env vars to enable Google Sign-In.", "Google लॉगिनसाठी NEXT_PUBLIC_FIREBASE_* आणि FIREBASE_PROJECT_ID सेट करा.", "Google लॉगिन के लिए NEXT_PUBLIC_FIREBASE_* और FIREBASE_PROJECT_ID सेट करें।"],
+  cropScanner: ["Crop scanner", "पीक स्कॅनर", "फसल स्कैनर"],
+  mobileConnectDesc: ["Pair a mobile phone via QR/code for field scanning, or run crop disease detection directly below.", "शेतातील तपासणीसाठी QR किंवा कोडने फोन जोडा, किंवा खाली थेट पीक रोग तपासणी करा.", "खेत की जाँच के लिए QR या कोड से फ़ोन जोड़ें, या नीचे सीधे फ़सल रोग जाँच करें।"],
+  orSeparator: ["or", "किंवा", "या"],
 };
 
 export type Key = keyof typeof lines;

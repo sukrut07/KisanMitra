@@ -76,6 +76,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
     try {
       const r = await api<State>("/workspace");
       setState(r);
+      err("");
       setLastSynced(new Date().toLocaleTimeString(locale));
       await saveCachedSnapshot("workspace", r.user.id, r).catch(() => {});
       if (r.user.role === "farmer" && navigator.onLine) {

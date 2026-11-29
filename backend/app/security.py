@@ -3,10 +3,13 @@ import hmac
 import os
 import secrets
 import time
+from typing import Annotated, Literal
 
+from cryptography.x509 import load_pem_x509_certificate
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+import httpx
+import jwt
 from pydantic import BaseModel, Field, StringConstraints
-from typing import Annotated
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -17,6 +20,8 @@ router = APIRouter(prefix="/api/v1")
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)
 ]
+_FIREBASE_CERTS_URL = "https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+_cert_cache: tuple[float, dict[str, str]] = (0.0, {})
 
 
 class Account(BaseModel):
@@ -117,3 +122,105 @@ def logout(request: Request, response: Response, s=Depends(db)):
     if get_settings().demo_mode and role in ("farmer", "expert"):
         response.delete_cookie("km_demo_" + role)
     return {"ok": True}
+
+
+class FirebaseSignIn(BaseModel):
+    id_token: str = Field(min_length=20, max_length=8192)
+    workspace: Literal["farmer", "expert"] = "farmer"
+
+
+def _google_x509_certs() -> dict[str, str]:
+    global _cert_cache
+    now = time.time()
+    if _cert_cache[1] and now < _cert_cache[0]:
+        return _cert_cache[1]
+    resp = httpx.get(_FIREBASE_CERTS_URL, timeout=6)
+    resp.raise_for_status()
+    certs = resp.json()
+    _cert_cache = (now + 3600, certs)
+    return certs
+
+
+def _verify_firebase_token(id_token: str) -> dict[str, str]:
+    settings = get_settings()
+    project_id = (
+        os.getenv("FIREBASE_PROJECT_ID")
+        or os.getenv("NEXT_PUBLIC_FIREBASE_PROJECT_ID")
+        or settings.firebase_project_id
+    ).strip()
+    web_api_key = (os.getenv("FIREBASE_WEB_API_KEY") or settings.firebase_web_api_key).strip()
+
+    if not project_id and not web_api_key:
+        raise HTTPException(503, "Firebase authentication is not configured")
+
+    if project_id:
+        try:
+            header = jwt.get_unverified_header(id_token)
+            kid = header.get("kid")
+            certs = _google_x509_certs()
+            pem = certs.get(kid or "")
+            if not pem:
+                raise HTTPException(401, "Invalid or expired Firebase sign-in token")
+            public_key = load_pem_x509_certificate(pem.encode()).public_key()
+            claims = jwt.decode(
+                id_token,
+                public_key,
+                algorithms=["RS256"],
+                audience=project_id,
+                issuer=f"https://securetoken.google.com/{project_id}",
+            )
+            uid = str(claims.get("sub") or "").strip()
+            if not uid:
+                raise HTTPException(401, "Invalid Firebase subject")
+            return {
+                "uid": uid,
+                "email": str(claims.get("email") or ""),
+                "name": str(claims.get("name") or ""),
+            }
+        except HTTPException:
+            raise
+        except (jwt.PyJWTError, ValueError, KeyError, httpx.HTTPError):
+            raise HTTPException(401, "Invalid or expired Firebase sign-in token")
+
+    try:
+        resp = httpx.post(
+            "https://identitytoolkit.googleapis.com/v1/accounts:lookup",
+            params={"key": web_api_key},
+            json={"idToken": id_token},
+            timeout=6,
+        )
+        resp.raise_for_status()
+        info = (resp.json().get("users") or [None])[0]
+        if not info or not info.get("localId"):
+            raise HTTPException(401, "Invalid or expired Firebase sign-in token")
+        return {
+            "uid": str(info["localId"]),
+            "email": str(info.get("email") or ""),
+            "name": str(info.get("displayName") or ""),
+        }
+    except HTTPException:
+        raise
+    except (ValueError, KeyError, httpx.HTTPError):
+        raise HTTPException(401, "Invalid or expired Firebase sign-in token")
+
+
+@router.post("/auth/firebase")
+def firebase_auth(data: FirebaseSignIn, response: Response, s=Depends(db)):
+    identity = _verify_firebase_token(data.id_token)
+    uid = identity["uid"]
+    account_key = f"fb:{data.workspace}:{uid[:48]}"
+    existing = (
+        s.execute(select(users.c.id).where(users.c.name == account_key)).first()
+    )
+    if existing:
+        return issue(s, existing[0], response)
+
+    org = f"Firebase-{uid[:16]}"
+    ident = add_account(
+        s,
+        Account(name=account_key, password=secrets.token_urlsafe(32)),
+        role=data.workspace,
+        org=org,
+        commit=False,
+    )
+    return issue(s, ident, response)

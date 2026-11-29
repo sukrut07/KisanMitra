@@ -337,7 +337,9 @@ export function Observations({
   t,
   state,
   id,
+  scannerFarmId,
   expert,
+  showScanner,
   update,
   locale,
   onSelectFarm,
@@ -345,11 +347,15 @@ export function Observations({
   t: Translate;
   state: State;
   id?: number;
+  scannerFarmId?: number;
   expert: boolean;
+  showScanner?: boolean;
   update: Submit;
   locale: string;
   onSelectFarm?: (farmId: number) => void;
 }) {
+  const scannerEnabled = showScanner ?? !expert;
+  const activeScannerFarmId = scannerFarmId ?? id;
   const rows = state.cases.filter((x) => !id || x.farm_id === id);
   const [scanMode, setScanMode] = useState<"upload" | "camera" | "demo">("upload");
   const [note, setNote] = useState("");
@@ -446,10 +452,10 @@ export function Observations({
   }
 
   async function runDemoCropScan(file: File, sample: DemoCropSample) {
-    if (!id) return;
+    if (!activeScannerFarmId) return;
     const matchingCycle = state.cycles.find((c) => c.crop === sample.crop);
-    const targetFarmId = matchingCycle ? matchingCycle.farm_id : id;
-    if (matchingCycle && matchingCycle.farm_id !== id && onSelectFarm) {
+    const targetFarmId = matchingCycle ? matchingCycle.farm_id : activeScannerFarmId;
+    if (matchingCycle && matchingCycle.farm_id !== activeScannerFarmId && onSelectFarm) {
       onSelectFarm(matchingCycle.farm_id);
     }
     const demoNote = `[Demo Sample: ${sample.expected_dataset_label}]`;
@@ -460,12 +466,12 @@ export function Observations({
     rows.find((c) => c.id === activeCaseId) ||
     (optimisticCase && optimisticCase.id === activeCaseId ? optimisticCase : null);
   const historyRows = inspectedCase ? rows.filter((c) => c.id !== inspectedCase.id) : rows;
-  const activeFarm = state.farms.find((f) => f.id === id);
-  const activeCycle = state.cycles.find((c) => c.farm_id === id);
+  const activeFarm = state.farms.find((f) => f.id === activeScannerFarmId);
+  const activeCycle = state.cycles.find((c) => c.farm_id === activeScannerFarmId);
 
   return (
     <>
-      {!expert && id && (
+      {scannerEnabled && activeScannerFarmId && (
         <section className="km-scanner-panel">
           <div className="km-scanner-head">
             <h2>
@@ -522,7 +528,7 @@ export function Observations({
                 e.preventDefault();
                 if (!photo || submitting) return;
                 const form = e.currentTarget;
-                const ok = await submitObservation(id, photo, note, new FormData(form));
+                const ok = await submitObservation(activeScannerFarmId, photo, note, new FormData(form));
                 if (ok) {
                   form.reset();
                   setNote("");

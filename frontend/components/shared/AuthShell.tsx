@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { ArrowRight, Leaf, MapPin, PanelTop } from "lucide-react";
+import { ArrowRight, Leaf, MapPin, PanelTop, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "../../app/types";
 import { Field, Submit, Translate } from "../../app/panels";
+import { isFirebaseConfigured, signInWithFirebaseGoogle } from "../../lib/firebase";
 
 export function AuthShell({
   locale,
@@ -20,6 +21,7 @@ export function AuthShell({
   update: Submit;
 }) {
   const [joining, join] = useState(false);
+  const portalRole = expert ? "expert" : "farmer";
 
   return (
     <main className="entry">
@@ -70,6 +72,53 @@ export function AuthShell({
               <ArrowRight size={17} />
             </button>
           </form>
+
+          <div className="km-auth-actions">
+            <div className="km-auth-divider">
+              <span>{t("orSeparator")}</span>
+            </div>
+
+            <button
+              type="button"
+              className="secondary km-demo-cta"
+              disabled={busy}
+              onClick={() =>
+                void update(() =>
+                  api("/auth/demo-preview", { workspace: portalRole }),
+                )
+              }
+            >
+              <Sparkles size={16} />
+              <span>{t("tryLiveDemo")}</span>
+            </button>
+            <small className="km-auth-hint">{t("demoPreviewHint")}</small>
+
+            {isFirebaseConfigured ? (
+              <button
+                type="button"
+                className="secondary km-firebase-btn"
+                disabled={busy}
+                onClick={() =>
+                  void update(async () => {
+                    const idToken = await signInWithFirebaseGoogle();
+                    await api("/auth/firebase", {
+                      id_token: idToken,
+                      workspace: portalRole,
+                    });
+                  })
+                }
+              >
+                <ShieldCheck size={16} />
+                <span>{t("continueGoogle")}</span>
+              </button>
+            ) : (
+              <p className="km-firebase-note">
+                <ShieldCheck size={14} />
+                <span>{t("firebaseReadyHint")}</span>
+              </p>
+            )}
+          </div>
+
           {!expert && (
             <p>
               {t(joining ? "existing" : "noAccount")}{" "}

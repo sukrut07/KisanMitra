@@ -147,3 +147,19 @@ test("chatbot drawer computes NLP derived farm answers without overflow", async 
   await expect(dialog).toContainText(/Chat plot|tomato/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
 });
+
+test("instant live demo button and dashboard crop scanner connect workflow", async ({ browser, page, baseURL }) => {
+  await page.goto("/en/farmer");
+  await page.getByRole("button", { name: "Explore live demo (no sign-in)" }).click();
+  await expect(page.getByRole("heading", { name: "Field overview" })).toBeVisible({ timeout: 10000 });
+
+  const expertCtx = await browser.newContext({ baseURL });
+  const expertPage = await expertCtx.newPage();
+  await expertPage.goto("/en/dashboard");
+  await expertPage.getByRole("button", { name: "Explore live demo (no sign-in)" }).click();
+  await expect(expertPage.getByRole("heading", { name: "Farm intelligence" })).toBeVisible({ timeout: 10000 });
+  await expertPage.getByRole("button", { name: "Crop scanner" }).click();
+  await expect(expertPage.getByRole("button", { name: "Connect mobile camera" })).toBeVisible();
+  await expect(expertPage.getByRole("heading", { name: "Crop observation" })).toBeVisible();
+  await expertCtx.close();
+});

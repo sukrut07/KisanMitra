@@ -118,6 +118,35 @@ def demo_status():
     return {"enabled": get_settings().demo_mode}
 
 
+class DemoPreviewRequest(BaseModel):
+    workspace: Literal["farmer", "expert"] = "farmer"
+
+
+def _seed_demo_workspace(s, response: Response, workspace: Literal["farmer", "expert"], demo_cookies: bool):
+    org = "Demo-" + secrets.token_hex(16)
+    selected_id = None
+    for role_name in ("farmer", "expert"):
+        account = Account(name=f"{org}-{role_name}", password=secrets.token_urlsafe(32))
+        ident = add_account(s, account, role_name, org, commit=False)
+        if demo_cookies:
+            issue(s, ident, response, cookie="km_demo_" + role_name, commit=False)
+        elif role_name == workspace:
+            selected_id = ident
+        if role_name == "farmer":
+            for fname, fdist, fcrop, flat, flon in [
+                ("Demo · Pune", "Pune", "tomato", 18.52, 73.86),
+                ("Demo · Nashik", "Nashik", "potato", 20.00, 73.79),
+                ("Demo · Satara", "Satara", "pepper", 17.69, 74.00),
+            ]:
+                farm_id = s.execute(farms.insert().values(owner=ident, name=fname, district=fdist,
+                    area=1.2, soil="Loam", irrigation="Drip", lat=flat, lon=flon)).inserted_primary_key[0]
+                plant(s, farm_id, Planting(crop=fcrop, sown=today()))
+    if not demo_cookies and selected_id is not None:
+        issue(s, selected_id, response, cookie="km_session", commit=False)
+    s.commit()
+    return {"created": True}
+
+
 @api.post(P + "/demo/session")
 def demo_session(request: Request, response: Response, workspace: Literal["farmer", "expert"], s=Depends(db)):
     if not get_settings().demo_mode:
@@ -129,22 +158,13 @@ def demo_session(request: Request, response: Response, workspace: Literal["farme
     except HTTPException as exc:
         if exc.status_code != 401:
             raise
-    org = "Demo-" + secrets.token_hex(16)
-    for role_name in ("farmer", "expert"):
-        account = Account(name=f"{org}-{role_name}", password=secrets.token_urlsafe(32))
-        ident = add_account(s, account, role_name, org, commit=False)
-        issue(s, ident, response, cookie="km_demo_" + role_name, commit=False)
-        if role_name == "farmer":
-            for fname, fdist, fcrop, flat, flon in [
-                ("Demo · Pune", "Pune", "tomato", 18.52, 73.86),
-                ("Demo · Nashik", "Nashik", "potato", 20.00, 73.79),
-                ("Demo · Satara", "Satara", "pepper", 17.69, 74.00),
-            ]:
-                farm_id = s.execute(farms.insert().values(owner=ident, name=fname, district=fdist,
-                    area=1.2, soil="Loam", irrigation="Drip", lat=flat, lon=flon)).inserted_primary_key[0]
-                plant(s, farm_id, Planting(crop=fcrop, sown=today()))
-    s.commit()
-    return {"created": True}
+    return _seed_demo_workspace(s, response, workspace, demo_cookies=True)
+
+
+@api.post(P + "/auth/demo-preview")
+def demo_preview(data: DemoPreviewRequest, response: Response, s=Depends(db)):
+    """Provision an isolated one-click demo workspace session even when DEMO_MODE=false."""
+    return _seed_demo_workspace(s, response, data.workspace, demo_cookies=False)
 
 
 @api.post(P + "/farms", status_code=201)
@@ -295,7 +315,6 @@ def observe(
     u=Depends(current),
     s=Depends(db),
 ):
-    role(u, "farmer")
     get_farm(s, u, fid)
     cycle = (
         s.execute(

@@ -675,5 +675,12 @@
   "How much water does my crop need today?": "ਅੱਜ ਮੇਰੀ ਫ਼ਸਲ ਨੂੰ ਕਿੰਨੇ ਪਾਣੀ ਦੀ ਲੋੜ ਹੈ?",
   "Give me a full farm summary": "ਮੇਰੇ ਖੇਤ ਦਾ ਪੂਰਾ ਸਾਰ ਦਿਓ",
   "Check soil pH and 7-day weather": "ਮਿੱਟੀ ਦਾ pH ਅਤੇ 7 ਦਿਨਾਂ ਦਾ ਮੌਸਮ ਦੇਖੋ",
-  "Any expert replies or active alerts?": "ਕੀ ਕੋਈ ਮਾਹਿਰ ਜਵਾਬ ਜਾਂ ਚੇਤਾਵਨੀ ਹੈ?"
+  "Any expert replies or active alerts?": "ਕੀ ਕੋਈ ਮਾਹਿਰ ਜਵਾਬ ਜਾਂ ਚੇਤਾਵਨੀ ਹੈ?",
+  "Explore live demo (no sign-in)": "ਲਾਈਵ ਡੈਮੋ ਦੇਖੋ (ਬਿਨਾਂ ਲਾਗਇਨ)",
+  "Open a seeded 3-farm workspace immediately.": "3 ਖੇਤਾਂ ਨਾਲ ਤਿਆਰ ਡੈਮੋ ਵਰਕਸਪੇਸ ਤੁਰੰਤ ਖੋਲ੍ਹੋ।",
+  "Continue with Google (Firebase)": "Google (Firebase) ਨਾਲ ਸਾਈਨ ਇਨ ਕਰੋ",
+  "Add NEXT_PUBLIC_FIREBASE_* & FIREBASE_PROJECT_ID env vars to enable Google Sign-In.": "Google ਸਾਈਨ-ਇਨ ਲਈ NEXT_PUBLIC_FIREBASE_* ਅਤੇ FIREBASE_PROJECT_ID ਸ਼ਾਮਲ ਕਰੋ।",
+  "Crop scanner": "ਫ਼ਸਲ ਸਕੈਨਰ",
+  "Pair a mobile phone via QR/code for field scanning, or run crop disease detection directly below.": "ਖੇਤ ਸਕੈਨਿੰਗ ਲਈ QR/ਕੋਡ ਰਾਹੀਂ ਫ਼ੋਨ ਜੋੜੋ ਜਾਂ ਹੇਠਾਂ ਸਿੱਧੀ ਫ਼ਸਲ ਰੋਗ ਜਾਂਚ ਕਰੋ।",
+  "or": "ਜਾਂ"
 }

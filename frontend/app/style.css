@@ -1362,6 +1362,27 @@ header.km-mobile-topbar { display:flex; align-items:center; justify-content:spac
 .km-inline-chat-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .km-chat-clear { display:inline-flex; align-items:center; gap:5px; padding:6px 10px; font-size:12.5px; }
 
+/* Instant Demo, Firebase Auth & Dashboard Mobile/Crop Scanner */
+.km-auth-actions { display:grid; gap:8px; margin-top:12px; }
+.km-auth-divider { display:flex; align-items:center; gap:10px; color:var(--muted, #5c6b5d); font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+.km-auth-divider::before, .km-auth-divider::after { content:""; flex:1; height:1px; background:var(--border, #d8e2d4); }
+.km-demo-cta, .km-firebase-btn {
+  width:100%; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  font-weight:600;
+}
+.km-demo-cta { background:#eef6ea !important; border-color:#b8d4ab !important; color:#14291a !important; }
+.km-demo-cta:hover { background:#e2f0db !important; }
+.km-auth-hint { display:block; font-size:12px; color:var(--muted, #5c6b5d); text-align:center; margin-top:-2px; }
+.km-firebase-note {
+  display:flex; align-items:flex-start; gap:7px; margin:2px 0 0; padding:8px 10px;
+  border-radius:10px; font-size:12px; line-height:1.4; color:var(--muted, #556456);
+  background:var(--soft, #f5f8f2); border:1px dashed var(--border, #d5e2cf);
+}
+.km-dashboard-scanner-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.km-dashboard-scanner-head p { margin:0; max-width:560px; }
+.km-dashboard-scanner-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.km-dashboard-scanner-controls select { min-width:190px; padding:8px 12px; border-radius:10px; }
+
 @media (prefers-reduced-motion: reduce) {
   .km-kpi, .km-nav-home-pill, .km-nav-switch-pill, .km-pred-fill,
   .km-chat-launcher, .km-chat-chip { transition:none; }

@@ -675,5 +675,12 @@
   "How much water does my crop need today?": "இன்று என் பயிருக்கு எவ்வளவு தண்ணீர் தேவை?",
   "Give me a full farm summary": "என் பண்ணையின் முழு சுருக்கத்தைத் தாருங்கள்",
   "Check soil pH and 7-day weather": "மண் pH மற்றும் 7 நாள் வானிலையைப் பார்க்கவும்",
-  "Any expert replies or active alerts?": "நிபுணர் பதில்கள் அல்லது எச்சரிக்கைகள் உள்ளதா?"
+  "Any expert replies or active alerts?": "நிபுணர் பதில்கள் அல்லது எச்சரிக்கைகள் உள்ளதா?",
+  "Explore live demo (no sign-in)": "நேரடி டெமோவைப் பார்க்கவும் (உள்நுழைவு இன்றி)",
+  "Open a seeded 3-farm workspace immediately.": "3 பண்ணைகளுடன் கூடிய டெமோ பணியிடத்தை உடனே திறக்கவும்.",
+  "Continue with Google (Firebase)": "Google (Firebase) வழியாக உள்நுழைக",
+  "Add NEXT_PUBLIC_FIREBASE_* & FIREBASE_PROJECT_ID env vars to enable Google Sign-In.": "Google உள்நுழைவுக்கு NEXT_PUBLIC_FIREBASE_* மற்றும் FIREBASE_PROJECT_ID சேர்க்கவும்.",
+  "Crop scanner": "பயிர் ஸ்கேனர்",
+  "Pair a mobile phone via QR/code for field scanning, or run crop disease detection directly below.": "வயல் ஸ்கேனிங்கிற்கு QR/குறியீடு மூலம் தொலைபேசியை இணைக்கவும் அல்லது கீழே நேரடியாகப் பயிர் நோய் சோதனை செய்யவும்.",
+  "or": "அல்லது"
 }

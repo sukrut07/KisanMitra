@@ -675,5 +675,12 @@
   "How much water does my crop need today?": "ఈరోజు నా పంటకు ఎంత నీరు అవసరం?",
   "Give me a full farm summary": "నా పొలం పూర్తి సారాంశం ఇవ్వండి",
   "Check soil pH and 7-day weather": "నేల pH మరియు 7 రోజుల వాతావరణం తనిఖీ చేయండి",
-  "Any expert replies or active alerts?": "నిపుణుల సమాధానాలు లేదా అలర్ట్‌లు ఉన్నాయా?"
+  "Any expert replies or active alerts?": "నిపుణుల సమాధానాలు లేదా అలర్ట్‌లు ఉన్నాయా?",
+  "Explore live demo (no sign-in)": "లైవ్ డెమో చూడండి (లాగిన్ లేకుండా)",
+  "Open a seeded 3-farm workspace immediately.": "3 పొలాలతో సిద్ధంగా ఉన్న డెమో వర్క్‌స్పేస్‌ను వెంటనే తెరవండి.",
+  "Continue with Google (Firebase)": "Google (Firebase) తో సైన్ ఇన్ చేయండి",
+  "Add NEXT_PUBLIC_FIREBASE_* & FIREBASE_PROJECT_ID env vars to enable Google Sign-In.": "Google సైన్-ఇన్ కోసం NEXT_PUBLIC_FIREBASE_* మరియు FIREBASE_PROJECT_ID జోడించండి.",
+  "Crop scanner": "పంట స్కానర్",
+  "Pair a mobile phone via QR/code for field scanning, or run crop disease detection directly below.": "పొలం స్కానింగ్ కోసం QR/కోడ్ ద్వారా ఫోన్ జత చేయండి లేదా క్రింద నేరుగా పంట వ్యాధి పరీక్ష చేయండి.",
+  "or": "లేదా"
 }

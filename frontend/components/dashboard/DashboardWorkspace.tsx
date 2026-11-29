@@ -7,6 +7,7 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
+  Camera,
   CloudRain,
   Droplets,
   FlaskConical,
@@ -59,6 +60,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
     try {
       const r = await api<State>("/workspace");
       setState(r);
+      err("");
     } catch (e) {
       if ((e as { status: number }).status === 401) setState(null);
       else throw e;
@@ -109,6 +111,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
   const navItems = [
     ["overview", LayoutGrid],
     ["network", Layers],
+    ["cropScanner", Camera],
     ["climateIntel", CloudRain],
     ["cropHealth", Sprout],
     ["soilIntel", FlaskConical],
@@ -239,7 +242,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                   <p className="km-editorial-greeting">{t(greetingKey())}</p>
                 )}
                 <h1>{t(tab === "overview" ? "intel" : tab)}</h1>
-                {state.user.role === "expert" && ["overview", "cropHealth", "cases"].includes(tab) && (
+                {state.user.role === "expert" && tab === "overview" && (
                   <ConnectCamera state={state} locale={locale} />
                 )}
               </div>
@@ -293,17 +296,48 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                       </>
                     )}
 
-                    {(tab === "cropHealth" || tab === "cases") && (
-                      <>
+                    {(tab === "cropScanner" || tab === "cropHealth" || tab === "cases") && (
+                      <div className="km-stack">
                         {tab === "cropHealth" && <CropHealthAnalytics state={state} t={t} />}
+                        {state.farms.length > 0 && (
+                          <SectionCard
+                            title={t("cropScanner")}
+                            eyebrow={t("connectCamera")}
+                            tone="tint"
+                          >
+                            <div className="km-dashboard-scanner-head">
+                              <p className="km-card-subtitle">{t("mobileConnectDesc")}</p>
+                              <div className="km-dashboard-scanner-controls">
+                                {state.farms.length > 1 && (
+                                  <select
+                                    aria-label={t("myFarm")}
+                                    value={farm?.id || ""}
+                                    onChange={(e) => select(Number(e.target.value))}
+                                  >
+                                    {state.farms.map((f) => (
+                                      <option key={f.id} value={f.id}>
+                                        {f.name} · {f.district}
+                                      </option>
+                                    ))}
+                                  </select>
+                                )}
+                                <ConnectCamera state={state} locale={locale} />
+                              </div>
+                            </div>
+                          </SectionCard>
+                        )}
                         <Observations
                           t={t}
                           state={state}
+                          id={tab === "cropScanner" ? farm?.id : undefined}
+                          scannerFarmId={farm?.id}
                           expert={true}
+                          showScanner={true}
                           update={update}
                           locale={locale}
+                          onSelectFarm={select}
                         />
-                      </>
+                      </div>
                     )}
 
                     {tab === "soilIntel" && (
