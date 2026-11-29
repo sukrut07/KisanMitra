@@ -44,7 +44,7 @@ export function DemoCropGallery({
                   <span>{t(sample.crop)}</span>
                   {isMatch && <small>{t("activePlotMatch")}</small>}
                 </div>
-                <b>{sample.expected_dataset_label}</b>
+                <b>{sample.expected_dataset_label.replace(/___/g, " — ").replace(/_/g, " ")}</b>
                 <small>{sample.attribution}</small>
                 <button
                   type="button"

@@ -94,7 +94,7 @@ export function ClimateEffects({ allowParticles = true }: { allowParticles?: boo
         new THREE.MeshStandardMaterial({
           color: i % 2 === 0 ? "#eef3e8" : "#dce6dc",
           transparent: true,
-          opacity: 0.36,
+          opacity: 0.0,
           roughness: 0.98,
         }),
     );
