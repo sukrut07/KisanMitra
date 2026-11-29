@@ -140,6 +140,30 @@ export function SpeechPlaybackButton({ text, locale, t, browserOnly = false }: {
   const [error, setError] = useState("");
   const generation = useRef(0);
   const cancel = useRef<(() => void) | null>(null);
+  const ttsAvailable = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!browserOnly) {
+      api<{ bhashini_configured: boolean; available_tasks?: string[] }>("/voice/status?language=" + locale)
+        .then((res) => {
+          if (active) {
+            ttsAvailable.current = Boolean(
+              res.bhashini_configured && (!res.available_tasks || res.available_tasks.includes("tts")),
+            );
+          }
+        })
+        .catch(() => {
+          if (active) ttsAvailable.current = false;
+        });
+    } else {
+      ttsAvailable.current = false;
+    }
+    return () => {
+      active = false;
+    };
+  }, [locale, browserOnly]);
+
   useEffect(() => {
     setPlaying(false);
     setPaused(false); setReady(false); playback.current = null;
@@ -160,7 +184,7 @@ export function SpeechPlaybackButton({ text, locale, t, browserOnly = false }: {
     setError("");
     if (playing) { cancel.current?.(); finish(); return; }
     setPlaying(true);
-    if (!browserOnly) {
+    if (!browserOnly && ttsAvailable.current) {
       try {
         const res = await api<{ audio_base64?: string; mime?: string }>("/voice/synthesize", { text, language: locale });
         if (!active()) return;

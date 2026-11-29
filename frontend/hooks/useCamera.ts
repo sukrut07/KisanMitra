@@ -2,12 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type CameraStatus = "idle" | "requesting" | "active" | "denied" | "unavailable" | "error";
+export type CameraErrorCode = "" | "https_required" | "denied" | "no_device" | "in_use" | "unavailable";
 
 export function useCamera() {
   const generation = useRef(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [status, setStatus] = useState<CameraStatus>("idle");
+  const [errorCode, setErrorCode] = useState<CameraErrorCode>("");
   const [errorDetail, setErrorDetail] = useState("");
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -56,6 +58,7 @@ export function useCamera() {
     async (opts?: { facing?: "environment" | "user"; deviceId?: string }) => {
       if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
         setStatus("unavailable");
+        setErrorCode("https_required");
         setErrorDetail("Live camera preview requires a supported browser over HTTPS or localhost.");
         return;
       }
@@ -71,19 +74,37 @@ export function useCamera() {
       const nextFacing = opts?.facing || facingMode;
       const targetDevice = opts?.deviceId ?? activeDeviceId;
       setStatus("requesting");
+      setErrorCode("");
       setErrorDetail("");
 
-      try {
-        const videoConstraints: MediaTrackConstraints = targetDevice
+      const acquireStream = async (): Promise<MediaStream> => {
+        const primary: MediaTrackConstraints = targetDevice
           ? { deviceId: { exact: targetDevice }, width: { ideal: 1280 }, height: { ideal: 960 } }
           : { facingMode: { ideal: nextFacing }, width: { ideal: 1280 }, height: { ideal: 960 } };
+        try {
+          return await navigator.mediaDevices.getUserMedia({ video: primary, audio: false });
+        } catch (err) {
+          const name = err instanceof DOMException ? err.name : "";
+          if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
+            try {
+              return await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing }, audio: false });
+            } catch {
+              return await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
+          }
+          throw err;
+        }
+      };
 
-        const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+      try {
+        const stream = await acquireStream();
         if (generation.current !== request) { stream.getTracks().forEach(track => track.stop()); return; }
         streamRef.current = stream;
 
         const videoEl = videoRef.current;
         if (videoEl) {
+          videoEl.setAttribute("playsinline", "true");
+          videoEl.muted = true;
           videoEl.srcObject = stream;
           await videoEl.play().catch(() => {});
         }
@@ -104,15 +125,19 @@ export function useCamera() {
         const name = err instanceof DOMException ? err.name : "";
         if (name === "NotAllowedError" || name === "PermissionDeniedError") {
           setStatus("denied");
+          setErrorCode("denied");
           setErrorDetail("Camera permission denied. Allow access in browser settings or upload an image.");
         } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
           setStatus("unavailable");
+          setErrorCode("no_device");
           setErrorDetail("No camera device detected on this device.");
         } else if (name === "NotReadableError" || name === "TrackStartError") {
           setStatus("error");
+          setErrorCode("in_use");
           setErrorDetail("Camera is already in use by another application.");
         } else {
           setStatus("unavailable");
+          setErrorCode("unavailable");
           setErrorDetail("Unable to start live camera; use image upload or fallback capture.");
         }
       }
@@ -166,6 +191,14 @@ export function useCamera() {
     const stream = streamRef.current;
     if (!video || !stream) return null;
 
+    if (video.readyState < 2 || video.videoWidth === 0) {
+      await new Promise<void>((resolve) => {
+        const done = () => resolve();
+        video.addEventListener("loadeddata", done, { once: true });
+        setTimeout(done, 500);
+      });
+    }
+
     const w = video.videoWidth || 960;
     const h = video.videoHeight || 720;
     const canvas = document.createElement("canvas");
@@ -195,6 +228,7 @@ export function useCamera() {
   return {
     videoRef,
     status,
+    errorCode,
     errorDetail,
     facingMode,
     devices,

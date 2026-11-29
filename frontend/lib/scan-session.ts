@@ -5,7 +5,15 @@ export interface PairState {
   expires: number;
   farm_id: number;
   farm_name: string;
+  district?: string;
   crop: string;
+  weather_summary?: {
+    temp?: number;
+    rain?: number;
+    humidity?: number;
+    wind?: number;
+    fetched?: string;
+  } | null;
   status: "waiting" | "connected" | "captured" | "uploading" | "analyzing" | "completed" | "failed" | "expired" | "cancelled";
   observation: Pick<Case, "id" | "screening" | "created" | "reply" | "reviewer" | "read"> | null;
 }
