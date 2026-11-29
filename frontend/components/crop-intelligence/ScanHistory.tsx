@@ -136,8 +136,8 @@ function apiReviewCase(id: number, reply: string) {
   return api("/cases/" + id + "/review", { reply });
 }
 
-function apiFollowUpCase(id: number) {
+function apiFollowUpCase(id: number, message: string) {
   return api("/cases/" + id + "/request-info", {
-    message: "Please capture a close-up of the affected stem or leaf underside.",
+    message,
   });
 }

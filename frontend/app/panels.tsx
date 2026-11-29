@@ -387,7 +387,13 @@ export function Observations({
       setPhoto(normalized);
     } catch (err) {
       setPhoto(undefined);
-      setFormatError(err instanceof UnsupportedImageFormatError ? err.message : t("speechError"));
+      if (err instanceof UnsupportedImageFormatError) {
+        setFormatError(
+          err.message.includes("HEIC") ? t("heicUnsupportedHint") : t("unsupportedImageHint"),
+        );
+      } else {
+        setFormatError(t("photoError"));
+      }
     }
   }
 
@@ -650,7 +656,7 @@ export function Ask({
           ) : (
             <small>{result.source === "farm" ? t("profile") : result.source}</small>
           )}
-          {result.uncertainty && <small>Uncertainty: {result.uncertainty}</small>}
+          {result.uncertainty && <small>{t("uncertaintyLabel")}: {result.uncertainty}</small>}
           <SpeechPlaybackButton text={result.answer || t("refer")} locale={locale} t={t} />
         </aside>
       )}
