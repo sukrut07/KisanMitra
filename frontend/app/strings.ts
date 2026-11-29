@@ -463,6 +463,18 @@ const lines = {
   cropScanner: ["Crop scanner", "पीक स्कॅनर", "फसल स्कैनर"],
   mobileConnectDesc: ["Pair a mobile phone via QR/code for field scanning, or run crop disease detection directly below.", "शेतातील तपासणीसाठी QR किंवा कोडने फोन जोडा, किंवा खाली थेट पीक रोग तपासणी करा.", "खेत की जाँच के लिए QR या कोड से फ़ोन जोड़ें, या नीचे सीधे फ़सल रोग जाँच करें।"],
   orSeparator: ["or", "किंवा", "या"],
+  farmPeopleTitle: ["Farmers, family & extension team", "शेतावरील शेतकरी, कुटुंब व विस्तार कार्यकर्ते", "खेत से जुड़े किसान, परिवार व विस्तार कार्यकर्ता"],
+  personName: ["Person name", "व्यक्तीचे नाव", "व्यक्ति का नाम"],
+  personRole: ["Role", "भूमिका", "भूमिका"],
+  personContact: ["Phone (optional)", "फोन क्रमांक (ऐच्छिक)", "फ़ोन नंबर (वैकल्पिक)"],
+  addPersonBtn: ["Add person", "व्यक्ती जोडा", "व्यक्ति जोड़ें"],
+  roleFarmer: ["Farmer", "शेतकरी", "किसान"],
+  roleFamily: ["Family member", "कुटुंब सदस्य", "परिवार सदस्य"],
+  roleExtension: ["Extension worker", "विस्तार कार्यकर्ता", "विस्तार कार्यकर्ता"],
+  savedAdvisoriesTitle: ["Offline saved advisories & sharing", "ऑफलाइन जतन केलेले सल्ले आणि शेअरिंग", "ऑफ़लाइन सहेजी गई सलाह और साझाकरण"],
+  shareWithRecipients: ["Share advisory", "सल्ला शेअर करा", "सलाह साझा करें"],
+  copyAdvisory: ["Copy summary", "मजकूर कॉपी करा", "सारांश कॉपी करें"],
+  copiedAdvisory: ["Copied to clipboard", "क्लिपबोर्डवर कॉपी केले", "क्लिपबोर्ड पर कॉपी किया गया"],
 };
 
 export type Key = keyof typeof lines;

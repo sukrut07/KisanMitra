@@ -10,9 +10,11 @@ import {
   Sprout,
   UploadCloud,
 } from "lucide-react";
-import { api, Case, Farm, State, Weather } from "./types";
+import { api, Case, Farm, FarmPerson, State, Weather } from "./types";
 import { VoiceRecorder } from "../components/shared/VoiceRecorder";
 import { FarmChatbot } from "../components/shared/FarmChatbot";
+import { PersonRoleIcon, personRoleLabel } from "../components/shared/PeopleIcons";
+import { saveStructuredAdvisory } from "../components/shared/SavedAdvisoriesPanel";
 import { CameraScanner } from "../components/crop-intelligence/CameraScanner";
 import { ImageUpload } from "../components/crop-intelligence/ImageUpload";
 import { DemoCropGallery } from "../components/crop-intelligence/DemoCropGallery";
@@ -49,6 +51,22 @@ export function FarmForm({
   close: () => void;
   farm?: Farm;
 }) {
+  const [people, setPeople] = useState<FarmPerson[]>([]);
+  const [personName, setPersonName] = useState("");
+  const [personRole, setPersonRole] = useState<FarmPerson["role"]>("farmer");
+  const [personContact, setPersonContact] = useState("");
+
+  function addPerson() {
+    const clean = personName.trim();
+    if (clean.length < 2) return;
+    setPeople((old) => [
+      ...old,
+      { name: clean, role: personRole, contact: personContact.trim() },
+    ]);
+    setPersonName("");
+    setPersonContact("");
+  }
+
   return (
     <section>
       <h2>
@@ -58,7 +76,12 @@ export function FarmForm({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          const data = Object.fromEntries(new FormData(e.currentTarget));
+          const data: Record<string, unknown> = Object.fromEntries(
+            new FormData(e.currentTarget),
+          );
+          if (!farm && people.length) {
+            data.people = people;
+          }
           if (
             await update(() =>
               api(farm ? "/farms/" + farm.id + "/cycles" : "/farms", data),
@@ -112,6 +135,62 @@ export function FarmForm({
           <Field label={t("variety")} name="variety" required={false} />
           <Field label={t("sown")} name="sown" type="date" />
         </div>
+        {!farm && (
+          <div className="km-people-builder">
+            <strong>{t("farmPeopleTitle")}</strong>
+            <div className="km-people-role-tabs" role="group" aria-label={t("personRole")}>
+              {(["farmer", "family", "extension"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={`km-role-pick is-${r} ${personRole === r ? "is-selected" : ""}`}
+                  onClick={() => setPersonRole(r)}
+                >
+                  <PersonRoleIcon role={r} size={14} />
+                  <span>{personRoleLabel(r, t)}</span>
+                </button>
+              ))}
+            </div>
+            <div className="km-people-inputs">
+              <input
+                type="text"
+                aria-label={t("personName")}
+                placeholder={t("personName")}
+                value={personName}
+                onChange={(e) => setPersonName(e.target.value)}
+              />
+              <input
+                type="text"
+                aria-label={t("personContact")}
+                placeholder={t("personContact")}
+                value={personContact}
+                onChange={(e) => setPersonContact(e.target.value)}
+              />
+              <button type="button" className="secondary" onClick={addPerson}>
+                {t("addPersonBtn")}
+              </button>
+            </div>
+            {people.length > 0 && (
+              <div className="km-people-strip">
+                {people.map((p, idx) => (
+                  <span key={`${p.name}-${idx}`} className={`km-person-pill is-${p.role}`}>
+                    <PersonRoleIcon role={p.role} size={13} />
+                    <b>{p.name}</b>
+                    <small>{personRoleLabel(p.role, t)}</small>
+                    <button
+                      type="button"
+                      className="textbtn"
+                      aria-label={`Remove ${p.name}`}
+                      onClick={() => setPeople((old) => old.filter((_, i) => i !== idx))}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <div className="buttons">
           <button>{t("save")}</button>
           <button type="button" className="secondary" onClick={close}>
@@ -192,6 +271,15 @@ export function Climate({ t, farm }: { t: Translate; farm: Farm }) {
                       data.source,
                     ]),
                   );
+                  saveStructuredAdvisory({
+                    farmId: farm.id,
+                    farmName: farm.name,
+                    district: farm.district,
+                    adviceText: t(data.advice!),
+                    fetched: data.fetched,
+                    source: data.source,
+                    savedAt: new Date().toISOString(),
+                  });
                   save(true);
                 }}
               >

@@ -40,10 +40,15 @@ from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    from sqlalchemy import inspect
     from .db import engine, is_sqlite, metadata
     s = get_settings()
     if (s.demo_mode and is_sqlite) or (os.getenv("VERCEL") == "1" and is_sqlite):
         metadata.create_all(engine, checkfirst=True)
+        cols = {c["name"] for c in inspect(engine).get_columns("farms")}
+        if "people" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE farms ADD COLUMN people JSON"))
     yield
 
 
@@ -58,6 +63,12 @@ class Planting(BaseModel):
     sown: date
 
 
+class FarmPerson(BaseModel):
+    name: Name
+    role: Literal["farmer", "family", "extension"] = "farmer"
+    contact: str = Field(default="", max_length=60)
+
+
 class Farm(Planting):
     name: Name
     district: Name
@@ -66,6 +77,7 @@ class Farm(Planting):
     irrigation: Name
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
+    people: list[FarmPerson] = Field(default_factory=list, max_length=12)
 
 
 class Review(BaseModel):
@@ -170,10 +182,10 @@ def demo_preview(data: DemoPreviewRequest, response: Response, s=Depends(db)):
 @api.post(P + "/farms", status_code=201)
 def add_farm(data: Farm, u=Depends(current), s=Depends(db)):
     role(u, "farmer")
+    payload = data.model_dump(exclude={"crop", "variety", "sown", "people"})
+    payload["people"] = [p.model_dump() for p in data.people]
     ident = s.execute(
-        farms.insert().values(
-            owner=u["id"], **data.model_dump(exclude={"crop", "variety", "sown"})
-        )
+        farms.insert().values(owner=u["id"], **payload)
     ).inserted_primary_key[0]
     plant(s, ident, data)
     record_event(s, ident, u, "farm_registered", ident)

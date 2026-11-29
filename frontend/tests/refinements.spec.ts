@@ -161,5 +161,49 @@ test("instant live demo button and dashboard crop scanner connect workflow", asy
   await expertPage.getByRole("button", { name: "Crop scanner" }).click();
   await expect(expertPage.getByRole("button", { name: "Connect mobile camera" })).toBeVisible();
   await expect(expertPage.getByRole("heading", { name: "Crop observation" })).toBeVisible();
+  const shell = expertPage.locator(".km-dashboard-shell");
+  await shell.hover({ position: { x: 420, y: 240 } });
+  const dashX = await shell.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--dash-x"));
+  expect(dashX).not.toBe("");
   await expertCtx.close();
+});
+
+test("farm creation supports people with distinguishing icons, advisory sharing, and separated hero wordmark", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/en");
+  const titleBox = await page.locator(".km-hero-bg-wordmark").boundingBox();
+  const stageBox = await page.locator(".km-hero-fallback-stage").boundingBox();
+  expect(titleBox && stageBox).toBeTruthy();
+  if (titleBox && stageBox) {
+    expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(stageBox.y + 16);
+  }
+
+  await page.goto("/en/farmer");
+  await page.getByRole("button", { name: "Explore live demo (no sign-in)" }).click();
+  await expect(page.getByRole("heading", { name: "Field overview" })).toBeVisible({ timeout: 10000 });
+  await page.getByRole("button", { name: /Register a farm/i }).click();
+  for (const [name, value] of Object.entries({
+    name: "Family Plot",
+    district: "Satara",
+    area: "2",
+    soil: "Loam",
+    irrigation: "Drip",
+    lat: "17.7",
+    lon: "74.0",
+    sown: "2026-10-15",
+  })) {
+    await page.locator(`[name=${name}]`).fill(value);
+  }
+  await page.getByRole("button", { name: "Family member" }).click();
+  await page.getByLabel("Person name").fill("Asha Deshmukh");
+  await page.getByLabel("Phone (optional)").fill("9876543210");
+  await page.getByRole("button", { name: "Add person" }).click();
+  await page.getByRole("button", { name: "Extension worker" }).click();
+  await page.getByLabel("Person name").fill("Dr. Shinde");
+  await page.getByRole("button", { name: "Add person" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".km-person-pill.is-family", { hasText: "Asha Deshmukh" }).first()).toBeVisible({ timeout: 10000 });
+  await expect(page.locator(".km-person-pill.is-extension", { hasText: "Dr. Shinde" }).first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Offline saved advisories & sharing" })).toBeVisible();
+  await expect(page.locator(".km-visual-tile")).toHaveCount(3);
 });

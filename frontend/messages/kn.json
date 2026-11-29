@@ -682,5 +682,17 @@
   "Add NEXT_PUBLIC_FIREBASE_* & FIREBASE_PROJECT_ID env vars to enable Google Sign-In.": "Google ಸೈನ್-ಇನ್‌ಗಾಗಿ NEXT_PUBLIC_FIREBASE_* ಮತ್ತು FIREBASE_PROJECT_ID ಸೇರಿಸಿ.",
   "Crop scanner": "ಬೆಳೆ ಸ್ಕ್ಯಾನರ್",
   "Pair a mobile phone via QR/code for field scanning, or run crop disease detection directly below.": "ಕ್ಷೇತ್ರ ಸ್ಕ್ಯಾನಿಂಗ್‌ಗಾಗಿ QR/ಕೋಡ್ ಮೂಲಕ ಫೋನ್ ಜೋಡಿಸಿ ಅಥವಾ ಕೆಳಗೆ ನೇರವಾಗಿ ಬೆಳೆ ರೋಗ ಪತ್ತೆ ನಡೆಸಿ.",
-  "or": "ಅಥವಾ"
+  "or": "ಅಥವಾ",
+  "Farmers, family & extension team": "ಜಮೀನಿನ ರೈತರು, ಕುಟುಂಬ ಮತ್ತು ವಿಸ್ತರಣಾ ಕಾರ್ಯಕರ್ತರು",
+  "Person name": "ವ್ಯಕ್ತಿಯ ಹೆಸರು",
+  "Role": "ಪಾತ್ರ",
+  "Phone (optional)": "ಫೋನ್ (ಐಚ್ಛಿಕ)",
+  "Add person": "ವ್ಯಕ್ತಿಯನ್ನು ಸೇರಿಸಿ",
+  "Farmer": "ರೈತ",
+  "Family member": "ಕುಟುಂಬ ಸದಸ್ಯ",
+  "Extension worker": "ವಿಸ್ತರಣಾ ಕಾರ್ಯಕರ್ತ",
+  "Offline saved advisories & sharing": "ಆಫ್‌ಲೈನ್ ಉಳಿಸಿದ ಸಲಹೆಗಳು ಮತ್ತು ಹಂಚಿಕೆ",
+  "Share advisory": "ಸಲಹೆ ಹಂಚಿಕೊಳ್ಳಿ",
+  "Copy summary": "ಸಾರಾಂಶ ನಕಲಿಸಿ",
+  "Copied to clipboard": "ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ನಕಲಿಸಲಾಗಿದೆ"
 }

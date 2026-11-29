@@ -139,8 +139,26 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
       setState(null);
     });
 
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    e.currentTarget.style.setProperty("--dash-x", `${(nx * 24).toFixed(1)}px`);
+    e.currentTarget.style.setProperty("--dash-y", `${(ny * 24).toFixed(1)}px`);
+  };
+
+  const handlePointerLeave = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty("--dash-x", "0px");
+    e.currentTarget.style.setProperty("--dash-y", "0px");
+  };
+
   return (
-    <div className="km-dashboard-shell">
+    <div
+      className="km-dashboard-shell"
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+    >
       <WorkspaceHeader
         locale={locale}
         routeSlug="dashboard"

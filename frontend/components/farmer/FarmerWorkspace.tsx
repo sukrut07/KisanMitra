@@ -31,6 +31,8 @@ import { History } from "../../app/network";
 import { AuthShell } from "../shared/AuthShell";
 import { ConnectCamera } from "../mobile-connect/ConnectCamera";
 import { FarmChatbot } from "../shared/FarmChatbot";
+import { FarmPeopleStrip } from "../shared/PeopleIcons";
+import { SavedAdvisoriesPanel } from "../shared/SavedAdvisoriesPanel";
 import { WorkspaceHeader } from "../ui/WorkspaceHeader";
 import { EmptyState, ErrorBanner, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 import {
@@ -443,12 +445,15 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
                     <Ask key={farm.id} t={t} farm={farm} locale={locale} update={update} />
 
+                    <SavedAdvisoriesPanel farm={farm} twin={twin} t={t} />
+
                     <Tasks t={t} state={state} id={farm.id} expert={false} update={update} limit={1} />
                   </div>
                 )}
 
                 {farm && tab === "myFarm" && (
                   <SectionCard title={farm.name} eyebrow={farm.district}>
+                    <FarmPeopleStrip people={farm.people} t={t} />
                     <div className="stats" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
                       <StatCard label={t("area")} value={`${farm.area} ${t("acresUnit")}`} icon={Layers} />
                       <StatCard label={t("soil")} value={farm.soil} icon={FlaskConical} />

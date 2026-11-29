@@ -1383,6 +1383,89 @@ header.km-mobile-topbar { display:flex; align-items:center; justify-content:spac
 .km-dashboard-scanner-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .km-dashboard-scanner-controls select { min-width:190px; padding:8px 12px; border-radius:10px; }
 
+/* Dashboard-only interactive dotted background that moves smoothly on hover */
+.km-dashboard-shell {
+  background-color: var(--bg, #f7f9f5);
+  background-image:
+    radial-gradient(rgba(40, 93, 17, 0.19) 1.45px, transparent 1.45px),
+    radial-gradient(rgba(20, 41, 26, 0.09) 1px, transparent 1px);
+  background-size: 26px 26px, 52px 52px;
+  background-position:
+    calc(var(--dash-x, 0px)) calc(var(--dash-y, 0px)),
+    calc(13px + var(--dash-x, 0px) * 1.6) calc(13px + var(--dash-y, 0px) * 1.6);
+  transition: background-position 0.22s cubic-bezier(.22,1,.36,1);
+}
+
+/* Farm people builder & distinguishing role badges */
+.km-people-builder {
+  display:grid; gap:10px; padding:12px 14px; border-radius:14px;
+  background:var(--soft, #f4f7f1); border:1px solid var(--border, #d8e2d4); margin:10px 0;
+}
+.km-people-role-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+.km-role-pick {
+  display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px;
+  font-size:12.5px; font-weight:600; background:#fff; color:#1c311f; border:1px solid #cddac8; cursor:pointer;
+}
+.km-role-pick.is-selected.is-farmer { background:#e3f3dc; border-color:#285d11; color:#1f4b0c; }
+.km-role-pick.is-selected.is-family { background:#fef3c7; border-color:#d97706; color:#92400e; }
+.km-role-pick.is-selected.is-extension { background:#dbeafe; border-color:#2563eb; color:#1e40af; }
+.km-people-inputs { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; }
+@media (max-width:720px) { .km-people-inputs { grid-template-columns:1fr; } }
+
+.km-people-strip { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 8px; }
+.km-person-pill {
+  display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px;
+  font-size:12px; border:1px solid transparent;
+}
+.km-person-pill.is-farmer { background:#e7f4e1; color:#1e4610; border-color:#bddbb0; }
+.km-person-pill.is-family { background:#fef3c7; color:#92400e; border-color:#fcd34d; }
+.km-person-pill.is-extension { background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
+.km-person-pill small { opacity:.82; font-size:11px; }
+
+/* Colorful visual cards + offline saved advisories & sharing */
+.km-advisory-hub { display:grid; gap:14px; }
+.km-visual-cards { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+@media (max-width:860px) { .km-visual-cards { grid-template-columns:1fr; } }
+.km-visual-tile {
+  display:flex; align-items:center; gap:14px; padding:16px 18px; border-radius:18px; color:#fff;
+  box-shadow:0 10px 24px rgba(12,22,13,.12);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.km-visual-tile:hover { transform:translateY(-2px); box-shadow:0 14px 28px rgba(12,22,13,.16); }
+.km-visual-tile.is-coral { background:linear-gradient(135deg, #f25444 0%, #e03e2f 100%); }
+.km-visual-tile.is-cobalt { background:linear-gradient(135deg, #0d6efd 0%, #0952c3 100%); }
+.km-visual-tile.is-amber { background:linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+.km-visual-art {
+  width:56px; height:56px; border-radius:16px; flex:0 0 56px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:rgba(255,255,255,.22); backdrop-filter:blur(4px);
+}
+.km-visual-body small { display:block; font-size:12px; opacity:.9; }
+.km-visual-body strong { display:block; font-size:16px; line-height:1.3; margin-top:2px; text-transform:capitalize; }
+
+.km-share-box {
+  padding:16px 18px; border-radius:18px; background:var(--surface, #fff);
+  border:1px solid var(--border, #dce5d8); display:grid; gap:12px;
+}
+.km-share-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px; }
+.km-share-head h3 { margin:0 0 4px; font-size:16px; }
+.km-share-advice { margin:0; font-size:13.5px; color:var(--muted, #516152); max-width:56ch; }
+.km-share-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.km-share-buttons button { display:inline-flex; align-items:center; gap:6px; }
+.km-share-link-pill, .km-person-share-btn {
+  display:inline-flex; align-items:center; gap:5px; padding:7px 12px; border-radius:10px;
+  font-size:12.5px; font-weight:600; text-decoration:none; border:1px solid var(--border, #d5e0d1);
+  background:var(--soft, #f4f7f1); color:var(--text, #14291a);
+}
+.km-share-link-pill:hover, .km-person-share-btn:hover { background:#e5f1df; }
+.km-share-recipients { display:grid; gap:8px; padding-top:8px; border-top:1px solid var(--border, #e5ece2); }
+.km-recipient-actions { display:flex; flex-wrap:wrap; gap:8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .km-dashboard-shell { background-position: 0 0, 13px 13px !important; transition:none; }
+  .km-visual-tile { transition:none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .km-kpi, .km-nav-home-pill, .km-nav-switch-pill, .km-pred-fill,
   .km-chat-launcher, .km-chat-chip { transition:none; }

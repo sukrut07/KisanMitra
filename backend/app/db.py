@@ -84,6 +84,7 @@ farms = Table(
     Column("irrigation", String(80)),
     Column("lat", Float),
     Column("lon", Float),
+    Column("people", JSON, nullable=True),
 )
 cycles = Table(
     "cycles",

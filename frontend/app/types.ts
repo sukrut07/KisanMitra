@@ -1,3 +1,9 @@
+export type FarmPerson = {
+  name: string;
+  role: "farmer" | "family" | "extension";
+  contact?: string;
+};
+
 export type Farm = {
   id: number;
   name: string;
@@ -7,6 +13,7 @@ export type Farm = {
   irrigation: string;
   lat: number;
   lon: number;
+  people?: FarmPerson[] | null;
 };
 
 export type Cycle = {

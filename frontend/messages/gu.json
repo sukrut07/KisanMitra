@@ -682,5 +682,17 @@
   "Add NEXT_PUBLIC_FIREBASE_* & FIREBASE_PROJECT_ID env vars to enable Google Sign-In.": "Google સાઇન-ઇન માટે NEXT_PUBLIC_FIREBASE_* અને FIREBASE_PROJECT_ID ઉમેરો.",
   "Crop scanner": "પાક સ્કેનર",
   "Pair a mobile phone via QR/code for field scanning, or run crop disease detection directly below.": "ખેતર સ્કેનિંગ માટે QR/કોડ દ્વારા ફોન જોડો અથવા નીચે સીધો પાક રોગ તપાસ ચલાવો.",
-  "or": "અથવા"
+  "or": "અથવા",
+  "Farmers, family & extension team": "ખેતર પરના ખેડૂતો, પરિવાર અને વિસ્તરણ કાર્યકરો",
+  "Person name": "વ્યક્તિનું નામ",
+  "Role": "ભૂમિકા",
+  "Phone (optional)": "ફોન નંબર (વૈકલ્પિક)",
+  "Add person": "વ્યક્તિ ઉમેરો",
+  "Farmer": "ખેડૂત",
+  "Family member": "પરિવારજન",
+  "Extension worker": "વિસ્તરણ કાર્યકર",
+  "Offline saved advisories & sharing": "ઓફલાઇન સાચવેલ સલાહ અને શેરિંગ",
+  "Share advisory": "સલાહ શેર કરો",
+  "Copy summary": "સારાંશ કૉપિ કરો",
+  "Copied to clipboard": "ક્લિપબોર્ડ પર કૉપિ થયું"
 }

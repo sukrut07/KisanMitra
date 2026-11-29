@@ -1535,22 +1535,27 @@
 .km-atlas-renderer { position:absolute; inset:0; pointer-events:none; }
 [data-scene-slot]:has(.km-atlas-renderer canvas) > .farm-fallback { visibility:hidden; }
 .field-site .km-hero { overflow:hidden; gap:8px; padding-top:86px; }
-.km-hero-stage-stack { position:relative; display:grid; place-items:center; width:100%; margin:auto 0; }
+.km-hero-stage-stack { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; width:100%; gap:0; margin:auto 0; }
 .field-site .km-display-wordmark,
 .field-site .km-hero-bg-wordmark {
-  grid-area:1 / 1;
-  z-index:1;
-  font-size:clamp(54px,14.2vw,224px);
-  letter-spacing:-.045em;
-  line-height:.94;
-  color:rgba(255,252,233,0.92);
+  position:relative;
+  z-index:2;
+  font-size:clamp(46px,11.5vw,168px);
+  letter-spacing:-.04em;
+  line-height:.92;
+  color:rgba(255,252,233,0.96);
   text-shadow:0 14px 48px rgba(12,22,13,0.55);
   pointer-events:none;
   user-select:none;
   margin:0;
   max-width:100%;
+  text-align:center;
 }
-.field-site .km-hero-fallback-stage { grid-area:1 / 1; z-index:3; width:min(880px,95vw); height:clamp(320px,50svh,520px); margin:0 auto; touch-action:pan-y; }
+.field-site .km-hero-fallback-stage { position:relative; z-index:3; width:min(820px,94vw); height:clamp(300px,42svh,440px); margin:-6px auto 0; touch-action:pan-y; }
+@media (max-width: 720px) {
+  .field-site .km-hero-bg-wordmark { font-size:clamp(34px, 10.8vw, 54px); }
+  .field-site .km-hero-fallback-stage { width:min(360px,90vw); height:clamp(210px,29svh,260px); margin-top:6px; }
+}
 .km-specimen-tag { background:rgba(12,22,13,0.68); backdrop-filter:blur(8px); border:1px solid rgba(198,242,162,0.28); border-radius:12px; padding:10px 14px; }
 .km-hero-headline { max-width:min(640px,100%); }
 .field-site .km-hero-headline h2 { max-width:19ch; font-size:clamp(34px,3.5vw,60px); }
