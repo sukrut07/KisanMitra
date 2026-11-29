@@ -71,17 +71,18 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
     const load = () => refresh().catch((e) => err(e.message));
     load();
     const timer = setInterval(load, 5000);
-    let es: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      es = new EventSource(workspaceUrl("/events/stream"));
-      es.addEventListener("farm_event", () => load());
-      es.onerror = () => {};
-    }
-    return () => {
-      clearInterval(timer);
-      es?.close();
-    };
+    return () => clearInterval(timer);
   }, [refresh, locale]);
+
+  useEffect(() => {
+    const uid = state?.user?.id;
+    if (!uid || typeof EventSource === "undefined") return;
+    const es = new EventSource(workspaceUrl("/events/stream"));
+    const onEvt = () => refresh().catch((e) => err(e.message));
+    es.addEventListener("farm_event", onEvt);
+    es.onerror = () => {};
+    return () => es.close();
+  }, [state?.user?.id, refresh]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";

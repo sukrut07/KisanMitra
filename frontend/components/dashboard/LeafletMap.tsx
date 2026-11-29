@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import type LType from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { Farm } from "../../app/types";
 
 export interface ClusterCircle {
@@ -87,10 +88,6 @@ export default function LeafletMap({
 
   return (
     <div className="km-leaflet-wrap">
-      <link
-        rel="stylesheet"
-        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      />
       <div ref={containerRef} style={{ width: "100%", height: "320px", borderRadius: "10px" }} />
     </div>
   );

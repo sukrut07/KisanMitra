@@ -1,6 +1,6 @@
 # KisanMitra Feature Status
 
-> Last verified: 2026-11-29 — All 19 backend `pytest` cases, 7 frontend `vitest` unit tests, Next.js 16.4.6 production build, 14 Playwright Chromium E2E tests (including multi-viewport containment & reduced-motion checks), and live `DEMO_MODE=true` browser smoke check passed after the final code edit.
+> Last verified: 2026-11-29 — All 19 backend `pytest` cases, 7 frontend `vitest` unit tests, Next.js 16.4.6 production build, 15 Playwright Chromium E2E tests (including zero `THREE.Clock` deprecation warning & root redirects), and live `DEMO_MODE=true` 15-tab Dashboard + 9-tab Twin + 10-tab Farmer audit passed after the final code edit.
 
 | Capability | Status | Observed Verification & Known Limitations |
 |---|---|---|

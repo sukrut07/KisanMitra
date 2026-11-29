@@ -73,6 +73,10 @@ test("reduced motion disables WebGL canvases and localized Marathi/Gujarati labe
 });
 
 test("soil strata tabs and interactive scene controls toggle cleanly", async ({ page }) => {
+  const clockWarnings: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.text().includes("THREE.Clock")) clockWarnings.push(msg.text());
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/en");
   const heroStage = await page.locator(".km-hero-fallback-stage").boundingBox();
@@ -103,4 +107,12 @@ test("soil strata tabs and interactive scene controls toggle cleanly", async ({ 
   }
   await page.getByRole("button", { name: /Root zone/i }).click();
   await expect(page.locator(".km-layer-detail")).toContainText(/Effective root depth/i);
+  expect(clockWarnings).toEqual([]);
+});
+
+test("root /dashboard and /farmer routes redirect cleanly to locale portals", async ({ page }) => {
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/en\/dashboard$/);
+  await page.goto("/farmer");
+  await expect(page).toHaveURL(/\/en\/farmer$/);
 });

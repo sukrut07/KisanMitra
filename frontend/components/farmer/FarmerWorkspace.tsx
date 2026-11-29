@@ -104,20 +104,22 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
 
-    let es: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      es = new EventSource(workspaceUrl("/events/stream"));
-      es.addEventListener("farm_event", () => load());
-      es.onerror = () => {};
-    }
-
     return () => {
       clearInterval(timer);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
-      es?.close();
     };
   }, [refresh, locale]);
+
+  useEffect(() => {
+    const uid = state?.user?.id;
+    if (!uid || typeof EventSource === "undefined") return;
+    const es = new EventSource(workspaceUrl("/events/stream"));
+    const onEvt = () => refresh().catch((e) => err(e.message));
+    es.addEventListener("farm_event", onEvt);
+    es.onerror = () => {};
+    return () => es.close();
+  }, [state?.user?.id, refresh]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";

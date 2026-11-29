@@ -100,7 +100,7 @@ export function VoiceRecorder({ locale, t, onTranscript }: {
           if (active()) setError(t("speechError"));
         } finally { done(); }
       };
-      recorder.start();
+      recorder.start(150);
       setPhase("recording");
     } catch (cause) {
       if (active()) {
