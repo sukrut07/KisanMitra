@@ -355,7 +355,7 @@ export function Overview({
                   <button
                     type="button"
                     className="km-card-link"
-                    aria-label={t("calendar")}
+                    aria-label={`${t("viewAnalytics")} · ${t("calendar")}`}
                     onClick={() => onNavigate("calendar")}
                   >
                     <ArrowUpRight size={15} />
