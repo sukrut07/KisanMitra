@@ -178,8 +178,8 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
       <header>
         <Link
           className="logo"
-          href={isDemoMode ? "/" + locale + "/dashboard" : "/" + locale + "/farmer"}
-          aria-label={isDemoMode ? t("dashboard") : t("farmer")}
+          href={"/" + locale}
+          aria-label={t("home")}
         >
           <BrandMark />
         </Link>

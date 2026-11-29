@@ -4,6 +4,8 @@ import { formatAccountTag, workspaceUrl } from "../../app/types";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  Bell,
+  UserRound,
   Activity,
   BarChart3,
   BookOpen,
@@ -24,15 +26,6 @@ import {
   Sprout,
   SunMoon,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { api, State } from "../../app/types";
 import { translator } from "../../app/strings";
 import { Climate, Observations, Planner, Tasks, Traces } from "../../app/panels";
@@ -40,6 +33,7 @@ import { History, Network } from "../../app/network";
 import { AuthShell } from "../shared/AuthShell";
 import { LanguageOptions } from "../shared/LanguageOptions";
 import { BrandMark } from "../BrandMark";
+import { Overview } from "./Overview";
 import { FarmDetailTwin } from "./FarmDetailTwin";
 import { ConnectCamera } from "../mobile-connect/ConnectCamera";
 import { CropHealthAnalytics } from "../crop-intelligence/CropHealthAnalytics";
@@ -126,15 +120,6 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
     ["preferences", Settings],
   ] as const;
 
-  const cropCounts = (() => {
-    if (!state) return [];
-    const latest = new Map<number, string>();
-    for (const c of state.cycles) if (!latest.has(c.farm_id)) latest.set(c.farm_id, c.crop);
-    const counts = new Map<string, number>();
-    for (const crop of latest.values()) counts.set(crop, (counts.get(crop) || 0) + 1);
-    return Array.from(counts.entries()).map(([crop, count]) => ({ crop: t(crop), count }));
-  })();
-
   return (
     <div className="km-dashboard-shell">
       <header>
@@ -142,15 +127,15 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
           <button
             type="button"
             className="iconbtn km-sidebar-toggle"
-            aria-label="Toggle sidebar"
+            aria-label={t("toggleSidebar")} aria-expanded={!collapsed}
             onClick={() => setCollapsed((c) => !c)}
           >
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
           <Link
             className="logo"
-            href={"/" + locale + "/dashboard"}
-            aria-label={t("overview")}
+            href={"/" + locale}
+            aria-label={t("home")}
             onClick={() => {
               open("overview");
               setTwinFarmId(null);
@@ -160,11 +145,14 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
           </Link>
         </div>
         <div className="headtools">
+          {state && <details className="km-header-menu"><summary aria-label={t("fieldAlerts")}><Bell size={19}/>{!!state.alerts?.filter(a=>!a.read).length && <span className="km-notification-dot"/>}</summary><div><b>{t("fieldAlerts")}</b>{state.alerts?.filter(a=>!a.read).length ? state.alerts.filter(a=>!a.read).slice(0,4).map(a=><p key={a.id}><b>{a.title}</b><small>{a.message}</small></p>) : <p>{t("noUnreadAlerts")}</p>}</div></details>}
+          {state && <details className="km-header-menu"><summary aria-label={t("workspaceMenu")}><UserRound size={19}/></summary><div><b>{formatAccountTag(state.user.name,t("demoLabel"))}</b><small>{t(state.user.role)}</small><Link href={`/${locale}/farmer`}>{t("farmerWorkspace")} ↗</Link><button className="textbtn" onClick={()=>open("preferences")}>{t("preferences")}</button></div></details>}
+
           <Link className="textbtn" href={"/" + locale}>
             {t("home")}
           </Link>
           <select
-            aria-label="Language"
+            aria-label={t("nativeLanguage")}
             value={locale}
             onChange={(e) => location.assign("/" + e.target.value + "/dashboard")}
           >
@@ -212,6 +200,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                 return (
                   <button
                     key={key}
+                    aria-label={t(key)} title={t(key)} aria-current={tab === key ? "page" : undefined}
                     className={tab === key ? "active" : ""}
                     onClick={() => {
                       open(key);
@@ -272,51 +261,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                   />
                 ) : (
                   <>
-                    {tab === "overview" && (
-                      <>
-                        <div className="stats">
-                          {Object.entries(state.stats).map(([k, v]) => (
-                            <div key={k}>
-                              <small>{t(k)}</small>
-                              <strong>{v.toLocaleString(locale)}</strong>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="columns">
-                          <section>
-                            <h2>{t("farmMap")}</h2>
-                            {state.farms.length ? (
-                              <LeafletMap
-                                farms={state.farms}
-                                onSelectFarm={(fid) => setTwinFarmId(fid)}
-                              />
-                            ) : (
-                              <p>{t("empty")}</p>
-                            )}
-                          </section>
-                          <section>
-                            <h2>{t("cropDistribution")}</h2>
-                            {cropCounts.length ? (
-                              <div style={{ width: "100%", height: 260 }}>
-                                <ResponsiveContainer width="100%" height="100%">
-                                  <BarChart data={cropCounts}>
-                                    <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                                    <XAxis dataKey="crop" />
-                                    <YAxis allowDecimals={false} />
-                                    <Tooltip />
-                                    <Bar dataKey="count" fill="#285d11" radius={[6, 6, 0, 0]} />
-                                  </BarChart>
-                                </ResponsiveContainer>
-                              </div>
-                            ) : (
-                              <p>{t("empty")}</p>
-                            )}
-                          </section>
-                        </div>
-                        {farm && <Climate key={farm.id} t={t} farm={farm} />}
-                        <Traces t={t} />
-                      </>
-                    )}
+                    {tab === "overview" && <Overview state={state} t={t} locale={locale} onFarm={setTwinFarmId} onNavigate={open}/>}
 
                     {tab === "network" && (
                       <Network
