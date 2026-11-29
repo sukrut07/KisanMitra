@@ -73,7 +73,7 @@ export function StatusBadge({
   className = "",
 }: {
   children: ReactNode;
-  tone?: "neutral" | "healthy" | "warning" | "urgent" | "forest" | "info";
+  tone?: "neutral" | "healthy" | "warning" | "urgent" | "forest" | "info" | "connected";
   dot?: boolean;
   className?: string;
 }) {
