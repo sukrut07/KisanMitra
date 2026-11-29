@@ -62,7 +62,7 @@ def issue(s, ident, response, cookie="km_session", commit=True):
         httponly=True,
         samesite="strict",
         max_age=86400,
-        secure=os.getenv("APP_ENV") == "production",
+        secure=os.getenv("APP_ENV") == "production" or os.getenv("VERCEL") == "1",
     )
     return {"ok": True}
 

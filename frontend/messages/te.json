@@ -662,5 +662,18 @@
   "Automated screening runtime is offline, so your photo is queued directly for expert review.": "ఆటోమేటెడ్ స్క్రీనింగ్ ఆఫ్‌లైన్‌లో ఉన్నందున మీ ఫోటో నేరుగా నిపుణుల సమీక్షకు పంపబడింది.",
   "Listen in your language": "మీ భాషలో వినండి",
   "Please select a JPEG, PNG, or WebP leaf photograph.": "దయచేసి JPEG, PNG లేదా WebP ఆకు ఫోటోను ఎంచుకోండి.",
-  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "ఈ పరికరంలో HEIC/HEIF ఫోటోను మార్చలేకపోయాము; JPEG, PNG లేదా WebP ఉపయోగించండి."
+  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "ఈ పరికరంలో HEIC/HEIF ఫోటోను మార్చలేకపోయాము; JPEG, PNG లేదా WebP ఉపయోగించండి.",
+  "KisanMitra Assistant": "కిసాన్‌మిత్ర సహాయకుడు",
+  "NLP + Verified Farm Data": "NLP మరియు ధృవీకరించబడిన పొలం డేటా",
+  "Ask about daily irrigation, weather windows, soil pH, crop stages, alerts, or expert reviews.": "రోజువారీ నీటిపారుదల, వాతావరణం, నేల pH, పంట దశ లేదా నిపుణుల సలహా గురించి అడగండి.",
+  "New chat": "కొత్త చాట్",
+  "Close assistant": "సహాయకుడిని మూసివేయండి",
+  "Open assistant": "సహాయకుడిని తెరవండి",
+  "Analyzing farm records...": "పొలం రికార్డులను విశ్లేషిస్తోంది...",
+  "Derived & Evidence": "గణన మరియు ఆధారాలు",
+  "e.g. How much water for 2 acres today?": "ఉదా. ఈరోజు 2 ఎకరాలకు ఎంత నీరు కావాలి?",
+  "How much water does my crop need today?": "ఈరోజు నా పంటకు ఎంత నీరు అవసరం?",
+  "Give me a full farm summary": "నా పొలం పూర్తి సారాంశం ఇవ్వండి",
+  "Check soil pH and 7-day weather": "నేల pH మరియు 7 రోజుల వాతావరణం తనిఖీ చేయండి",
+  "Any expert replies or active alerts?": "నిపుణుల సమాధానాలు లేదా అలర్ట్‌లు ఉన్నాయా?"
 }

@@ -420,7 +420,15 @@ def complete(aid: int, u=Depends(current), s=Depends(db)):
 @api.post(P + "/farms/{fid}/ask")
 def ask(fid: int, data: Question, u=Depends(current), s=Depends(db)):
     farm = get_farm(s, u, fid)
-    res = run_farm_agent(s, farm, data.question, data.locale, today(), farm_forecast)
+    res = run_farm_agent(
+        s,
+        farm,
+        data.question,
+        data.locale,
+        today(),
+        farm_forecast,
+        history=[turn.model_dump() for turn in data.history],
+    )
     s.execute(
         runs.insert().values(
             farm_id=fid, intent=res["intent"], created=int(time.time()), trace=res["trace"]
@@ -463,3 +471,4 @@ def case_attachment(cid: int, pid: int, u=Depends(current), s=Depends(db)):
 
 from .scan_sessions import mount_scan_sessions
 mount_scan_sessions(api, get_farm, save_observation)
+app = api

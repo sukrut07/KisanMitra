@@ -506,7 +506,7 @@ function WeatherSummary({ farms, t, locale }: { farms: Farm[]; t: Translate; loc
             </strong>
             <div className="km-weather-metrics">
               <span>
-                <Droplets size={14} /> {day.rain} mm <small>{t("rain")}</small>
+                <Droplets size={14} /> <b>{day.rain}</b> <small>{t("rain")}</small>
               </span>
               {typeof hour?.humidity === "number" && (
                 <span>

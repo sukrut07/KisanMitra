@@ -116,3 +116,34 @@ test("root /dashboard and /farmer routes redirect cleanly to locale portals", as
   await page.goto("/farmer");
   await expect(page).toHaveURL(/\/en\/farmer$/);
 });
+
+test("chatbot drawer computes NLP derived farm answers without overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await page.request.post("/api/v1/register", {
+    data: { name: "chat-tester", password: process.env.KM_TEST_PASSWORD },
+  });
+  await page.request.post("/api/v1/farms", {
+    data: {
+      name: "Chat plot",
+      district: "Satara",
+      soil: "Loam",
+      irrigation: "Drip",
+      lat: 17.68,
+      lon: 74.0,
+      area: 2,
+      crop: "tomato",
+      sown: "2026-10-01",
+    },
+  });
+  await page.goto("/en/farmer");
+  const launcher = page.getByRole("button", { name: "Open assistant" });
+  await expect(launcher).toBeVisible();
+  await launcher.click();
+  const dialog = page.getByRole("dialog", { name: "KisanMitra Assistant" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("Your question").fill("Give me a full farm summary today");
+  await dialog.getByRole("button", { name: "Ask" }).click();
+  await expect(dialog.locator(".km-chat-msg.is-assistant")).toBeVisible({ timeout: 10000 });
+  await expect(dialog).toContainText(/Chat plot|tomato/i);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+});

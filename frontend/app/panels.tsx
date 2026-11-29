@@ -11,7 +11,8 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { api, Case, Farm, State, Weather } from "./types";
-import { SpeechPlaybackButton, VoiceRecorder } from "../components/shared/VoiceRecorder";
+import { VoiceRecorder } from "../components/shared/VoiceRecorder";
+import { FarmChatbot } from "../components/shared/FarmChatbot";
 import { CameraScanner } from "../components/crop-intelligence/CameraScanner";
 import { ImageUpload } from "../components/crop-intelligence/ImageUpload";
 import { DemoCropGallery } from "../components/crop-intelligence/DemoCropGallery";
@@ -610,58 +611,10 @@ export function Ask({
   t: Translate;
   farm: Farm;
   locale: string;
-  update: Submit;
+  update?: Submit;
 }) {
-  const [q, set] = useState(""),
-    [result, answer] = useState<{
-      answer: string;
-      source: string;
-      uncertainty?: string;
-      evidence?: { kind: string; detail: string; url?: string }[];
-    }>();
-
-  return (
-    <section>
-      <h2>{t("ask")}</h2>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void update(async () => {
-            answer(
-              await api("/farms/" + farm.id + "/ask", { question: q, locale }),
-            );
-          });
-        }}
-      >
-        <Field
-          label={t("question")}
-          value={q}
-          minLength={2}
-          maxLength={500}
-          onChange={(e) => set(e.target.value)}
-        />
-        <VoiceRecorder locale={locale} t={t} onTranscript={set} />
-        <div className="buttons">
-          <button>{t("askGo")}</button>
-        </div>
-      </form>
-      {result && (
-        <aside>
-          <b>{farm.name}</b>
-          <p>{result.answer || t("refer")}</p>
-          {result.source.startsWith("https://") ? (
-            <a href={result.source} target="_blank" rel="noreferrer">
-              {new URL(result.source).hostname} ↗
-            </a>
-          ) : (
-            <small>{result.source === "farm" ? t("profile") : result.source}</small>
-          )}
-          {result.uncertainty && <small>{t("uncertaintyLabel")}: {result.uncertainty}</small>}
-          <SpeechPlaybackButton text={result.answer || t("refer")} locale={locale} t={t} />
-        </aside>
-      )}
-    </section>
-  );
+  void update;
+  return <FarmChatbot farms={[farm]} selectedFarmId={farm.id} locale={locale} t={t} mode="inline" />;
 }
 
 export function Traces({ t }: { t: Translate }) {

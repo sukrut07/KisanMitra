@@ -47,6 +47,7 @@ test("paired scanner and dashboard share one case and expert reply", async ({pag
     }
     await phone.locator("a.km-scan-logo").click();
     await expect(phone).toHaveURL(/\/mr$/);
+    await dialog.getByRole("button", { name: "Close" }).click();
     await page.locator("header a.km-brand-home-link").click();
     await expect(page).toHaveURL(/\/en$/);
   } finally { await phoneContext.close(); }

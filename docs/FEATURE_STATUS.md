@@ -1,6 +1,6 @@
 # KisanMitra Feature Status
 
-> Verified 2026-11-29. Alembic reached head, 24 backend tests and 7 frontend unit tests passed, the production build succeeded and 19 Chromium journeys passed. A separate production-browser check submitted an image through the public HTTPS tunnel and synchronized the result and expert reply.
+> Verified 2026-11-29. Alembic reached head, 27 backend tests and 8 frontend unit tests passed, the production build succeeded and 20 Chromium journeys passed. A live server browser verification (including `390×844` mobile scan with `ConCaPlant-d76fe187` ONNX inference, Gujarati dashboard, and logo-to-landing navigation) passed with zero console errors.
 
 | Capability | Status | Observed Verification & Known Limitations |
 |---|---|---|
@@ -21,8 +21,17 @@
 | SSE Real-Time Sync + Polling | Implemented | Authenticated `/api/v1/events/stream` verified in pytest (`max_ticks=1`) alongside 5s polling fallback in Playwright |
 | Satellite NDVI / AgriSense IoT | Future scope (P2) | Not implemented; zero synthetic telemetry |
 
-### Dashboard and report refinement
+### Dashboard, mobile scanner and localization refinement
 
-The dashboard now uses compact Geist headings, tabular metrics and aligned navigation. Pairing dialogs keep close and action controls visible during scrolling. Saved photographs can be selected directly from the phone gallery. Screening cards download a localized, self-contained HTML report with an embedded image and reviewed reply. PDF output is available through browser printing. A screenshot showing a pepper plot with a tomato-like input now displays the crop mismatch without the unrelated global model score.
+The Expert Dashboard (`/[locale]/dashboard`), Farmer Workspace (`/[locale]/farmer`), and Mobile QR Scanner (`/[locale]/scan`) now share reusable UI primitives (`WorkspaceHeader`, `StatCard`, `SectionCard`, `StatusBadge`, `EmptyState`, `ErrorBanner`) with uniform spacing, Leaflet stacking isolation (`z-index`), Weather humidity/wind/risk indicators, healthy-vs-flagged breakdown, and consistent KisanMitra logo and Home redirects back to the `/[locale]` landing page (without modifying landing page routes).
+
+All 9 interface locales (`en`, `mr`, `hi`, `gu`, `pa`, `kn`, `ta`, `te`, `bn`) have complete key parity across `strings.ts` and `messages/*.json`. Mobile ML capture now handles smartphone `MPO` camera files, browser-compatible canvas resizing/HEIC fallback, `OverconstrainedError` camera recovery, LAN/HTTP `km_scanner` cookie handling, synchronous mobile `SpeechSynthesis` playback, non-blocking `/progress` sync, and Farmer-route-only service worker offline fallback (`kisan-offline-v5`).
+
+### NLP & Grounded Farm Chatbot + Vercel Services
+
+- Added deterministic NLP parameter extraction (`backend/app/nlp.py`) extracting topics (`summary`, `water`, `weather`, `crop`, `soil`, `review`, `alert`, `knowledge`), crop aliases across Indic languages, area/units, rain overrides, irrigation efficiency/method, and timeframes.
+- Upgraded `backend/app/agents.py` to compute derived FAO-56 volumes (`Scenario.calculate()`), 7-day climate aggregates, crop stages, Soil Health Card pH comparisons, pending alerts/cases, and optional Gemini / Groq conversational synthesis strictly grounded in verified farm context, with `backend/app/config.py` loading both root `.env` and `backend/.env`.
+- Added reusable `FarmChatbot` (`frontend/components/shared/FarmChatbot.tsx`) in both a floating bottom-right animated drawer across Farmer and Expert workspaces and the inline `Ask` assistant panel, complete with starter prompts, derived metric badges, NLP/evidence details, voice input/playback, and `prefers-reduced-motion` support.
+- Configured root `vercel.json` for Vercel multi-service deployment (`backend` FastAPI via `backend/main.py` -> `main:app`, `frontend` Next.js) and Vercel-aware `next.config.mjs` / cookie security.
 
 The pilot model remains trained on PlantVillage. The reproducible bundled evaluation matched 11 labeled demonstration images and abstained on both independent-source PlantDoc examples. Representative field validation remains outstanding.

@@ -662,5 +662,18 @@
   "Automated screening runtime is offline, so your photo is queued directly for expert review.": "தானியங்கி சோதனை இணைப்பில் இல்லாததால், உங்கள் படம் நேரடியாக நிபுணர் ஆய்வுக்கு அனுப்பப்பட்டது.",
   "Listen in your language": "உங்கள் மொழியில் கேளுங்கள்",
   "Please select a JPEG, PNG, or WebP leaf photograph.": "தயவுசெய்து JPEG, PNG அல்லது WebP இலைப் படத்தைத் தேர்ந்தெடுக்கவும்.",
-  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "இந்தச் சாதனத்தில் HEIC/HEIF படத்தை மாற்ற முடியவில்லை; JPEG, PNG அல்லது WebP ஆக எடுக்கவும்."
+  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "இந்தச் சாதனத்தில் HEIC/HEIF படத்தை மாற்ற முடியவில்லை; JPEG, PNG அல்லது WebP ஆக எடுக்கவும்.",
+  "KisanMitra Assistant": "கிசான்மித்ரா உதவியாளர்",
+  "NLP + Verified Farm Data": "NLP மற்றும் சரிபார்க்கப்பட்ட பண்ணை தரவு",
+  "Ask about daily irrigation, weather windows, soil pH, crop stages, alerts, or expert reviews.": "தினசரி பாசனம், வானிலை, மண் pH, பயிர் நிலை அல்லது நிபுணர் ஆலோசனை குறித்து கேளுங்கள்.",
+  "New chat": "புதிய உரையாடல்",
+  "Close assistant": "உதவியாளரை மூடு",
+  "Open assistant": "உதவியாளரைத் திற",
+  "Analyzing farm records...": "பண்ணை பதிவுகளை ஆய்வு செய்கிறது...",
+  "Derived & Evidence": "கணக்கீடு மற்றும் சான்றுகள்",
+  "e.g. How much water for 2 acres today?": "எ.கா. இன்று 2 ஏக்கருக்கு எவ்வளவு தண்ணீர் தேவை?",
+  "How much water does my crop need today?": "இன்று என் பயிருக்கு எவ்வளவு தண்ணீர் தேவை?",
+  "Give me a full farm summary": "என் பண்ணையின் முழு சுருக்கத்தைத் தாருங்கள்",
+  "Check soil pH and 7-day weather": "மண் pH மற்றும் 7 நாள் வானிலையைப் பார்க்கவும்",
+  "Any expert replies or active alerts?": "நிபுணர் பதில்கள் அல்லது எச்சரிக்கைகள் உள்ளதா?"
 }

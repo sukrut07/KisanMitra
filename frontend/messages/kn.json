@@ -662,5 +662,18 @@
   "Automated screening runtime is offline, so your photo is queued directly for expert review.": "ಸ್ವಯಂಚಾಲಿತ ತಪಾಸಣೆ ಆಫ್‌ಲೈನ್ ಆಗಿರುವುದರಿಂದ, ನಿಮ್ಮ ಫೋಟೋವನ್ನು ನೇರವಾಗಿ ತಜ್ಞರ ಪರಿಶೀಲನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.",
   "Listen in your language": "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಕೇಳಿ",
   "Please select a JPEG, PNG, or WebP leaf photograph.": "ದಯವಿಟ್ಟು JPEG, PNG ಅಥವಾ WebP ಎಲೆಯ ಫೋಟೋ ಆಯ್ಕೆ ಮಾಡಿ.",
-  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "ಈ ಸಾಧನದಲ್ಲಿ HEIC/HEIF ಫೋಟೋ ಪರಿವರ್ತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ; JPEG, PNG ಅಥವಾ WebP ಬಳಸಿ."
+  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "ಈ ಸಾಧನದಲ್ಲಿ HEIC/HEIF ಫೋಟೋ ಪರಿವರ್ತಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ; JPEG, PNG ಅಥವಾ WebP ಬಳಸಿ.",
+  "KisanMitra Assistant": "ಕಿಸಾನ್‌ಮಿತ್ರ ಸಹಾಯಕ",
+  "NLP + Verified Farm Data": "NLP ಮತ್ತು ದೃಢೀಕೃತ ಕೃಷಿ ಮಾಹಿತಿ",
+  "Ask about daily irrigation, weather windows, soil pH, crop stages, alerts, or expert reviews.": "ದೈನಂದಿನ ನೀರಾವರಿ, ಹವಾಮಾನ, ಮಣ್ಣಿನ pH, ಬೆಳೆ ಹಂತ ಅಥವಾ ತಜ್ಞರ ಸಲಹೆ ಬಗ್ಗೆ ಕೇಳಿ.",
+  "New chat": "ಹೊಸ ಸಂವಾದ",
+  "Close assistant": "ಸಹಾಯಕವನ್ನು ಮುಚ್ಚಿ",
+  "Open assistant": "ಸಹಾಯಕವನ್ನು ತೆರೆಯಿರಿ",
+  "Analyzing farm records...": "ಜಮೀನಿನ ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತಿದೆ...",
+  "Derived & Evidence": "ಲೆಕ್ಕಾಚಾರ ಮತ್ತು ಪುರಾವೆ",
+  "e.g. How much water for 2 acres today?": "ಉದಾ. ಇಂದು 2 ಎಕರೆಗೆ ಎಷ್ಟು ನೀರು ಬೇಕು?",
+  "How much water does my crop need today?": "ಇಂದು ನನ್ನ ಬೆಳೆಗೆ ಎಷ್ಟು ನೀರು ಬೇಕು?",
+  "Give me a full farm summary": "ನನ್ನ ಜಮೀನಿನ ಪೂರ್ಣ ಸಾರಾಂಶ ನೀಡಿ",
+  "Check soil pH and 7-day weather": "ಮಣ್ಣಿನ pH ಮತ್ತು 7 ದಿನದ ಹವಾಮಾನ ಪರಿಶೀಲಿಸಿ",
+  "Any expert replies or active alerts?": "ತಜ್ಞರ ಉತ್ತರ ಅಥವಾ ಸಕ್ರಿಯ ಎಚ್ಚರಿಕೆಗಳಿವೆಯೇ?"
 }

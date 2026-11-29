@@ -26,6 +26,7 @@ import { translator } from "../../app/strings";
 import { Climate, Observations, Planner, Tasks, Traces } from "../../app/panels";
 import { History, Network } from "../../app/network";
 import { AuthShell } from "../shared/AuthShell";
+import { FarmChatbot } from "../shared/FarmChatbot";
 import { Overview } from "./Overview";
 import { FarmDetailTwin } from "./FarmDetailTwin";
 import { ConnectCamera } from "../mobile-connect/ConnectCamera";
@@ -413,6 +414,16 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
             )}
           </main>
         </div>
+      )}
+      {state && state.farms.length > 0 && (
+        <FarmChatbot
+          farms={state.farms}
+          selectedFarmId={twinFarmId || farm?.id}
+          onSelectFarm={select}
+          locale={locale}
+          t={t}
+          mode="drawer"
+        />
       )}
     </div>
   );

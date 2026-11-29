@@ -75,7 +75,16 @@ export function VoiceRecorder({ locale, t, onTranscript, browserOnly = false }: 
       controls.current = { stop: release, cancel: release };
       const recorder = new MediaRecorder(stream);
       const chunks: Blob[] = [];
-      const stop = () => { if (recorder.state !== "inactive") recorder.stop(); };
+      const stop = () => {
+        if (recorder.state !== "inactive") {
+          try {
+            recorder.requestData?.();
+          } catch {
+            // Some browsers reject requestData right as stop triggers.
+          }
+          recorder.stop();
+        }
+      };
       const timer = window.setTimeout(stop, 60000);
       controls.current = { stop, cancel: () => { clearTimeout(timer); stop(); release(); } };
       recorder.ondataavailable = (event) => {
@@ -106,7 +115,7 @@ export function VoiceRecorder({ locale, t, onTranscript, browserOnly = false }: 
           if (active()) setError(t("speechError"));
         } finally { done(); }
       };
-      recorder.start();
+      recorder.start(200);
       setPhase("recording");
     } catch (cause) {
       if (active()) {

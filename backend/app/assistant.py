@@ -10,9 +10,15 @@ from pydantic import BaseModel, Field
 from .intelligence import FAO
 
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(min_length=1, max_length=600)
+
+
 class Question(BaseModel):
     question: str = Field(min_length=2, max_length=500)
     locale: Locale
+    history: list[ChatTurn] = Field(default_factory=list, max_length=8)
 
 
 class Intent(BaseModel):

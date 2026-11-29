@@ -443,6 +443,19 @@ const lines = {
   voicePlaybackLabel: ["Listen in your language", "तुमच्या भाषेत ऐका", "अपनी भाषा में सुनें"],
   unsupportedImageHint: ["Please select a JPEG, PNG, or WebP leaf photograph.", "कृपया JPEG, PNG किंवा WebP पानाचा फोटो निवडा.", "कृपया JPEG, PNG या WebP पत्ती की तस्वीर चुनें।"],
   heicUnsupportedHint: ["HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.", "या उपकरणावर HEIC/HEIF फोटो रूपांतरित होऊ शकला नाही; कृपया JPEG किंवा PNG निवडा.", "इस उपकरण पर HEIC/HEIF तस्वीर परिवर्तित नहीं हो सकी; कृपया JPEG या PNG चुनें।"],
+  chatbotTitle: ["KisanMitra Assistant", "किसानमित्र सहाय्यक", "किसानमित्र सहायक"],
+  chatbotSubtitle: ["NLP + Verified Farm Data", "NLP व प्रमाणित शेती माहिती", "NLP और सत्यापित खेत डेटा"],
+  chatWelcome: ["Ask about daily irrigation, weather windows, soil pH, crop stages, alerts, or expert reviews.", "दररोजचे पाणी, हवामान, मातीचा pH, पिकाची अवस्था किंवा तज्ज्ञांचा सल्ला विचारा.", "दैनिक सिंचाई, मौसम, मिट्टी का pH, फसल की अवस्था या विशेषज्ञ सलाह के बारे में पूछें।"],
+  clearChat: ["New chat", "नवीन संवाद", "नई चैट"],
+  closeChat: ["Close assistant", "सहाय्यक बंद करा", "सहायक बंद करें"],
+  openChat: ["Open assistant", "सहाय्यक उघडा", "सहायक खोलें"],
+  thinking: ["Analyzing farm records...", "शेती माहिती तपासत आहे...", "खेत के रिकॉर्ड जाँच रहा है..."],
+  nlpEvidence: ["Derived & Evidence", "गणना व पुरावे", "गणना और प्रमाण"],
+  chatPlaceholder: ["e.g. How much water for 2 acres today?", "उदा. आज २ एकरसाठी किती पाणी द्यावे?", "उदा. आज 2 एकड़ के लिए कितना पानी चाहिए?"],
+  promptWater: ["How much water does my crop need today?", "आज पिकाला किती पाणी द्यावे?", "आज फसल को कितना पानी चाहिए?"],
+  promptSummary: ["Give me a full farm summary", "शेताचा संपूर्ण आढावा द्या", "खेत का पूरा सारांश दें"],
+  promptSoilWeather: ["Check soil pH and 7-day weather", "मातीचा pH आणि ७ दिवसांचे हवामान सांगा", "मिट्टी का pH और 7 दिन का मौसम बताएं"],
+  promptReviewAlerts: ["Any expert replies or active alerts?", "तज्ज्ञांचे उत्तर किंवा सूचना आहेत का?", "कोई विशेषज्ञ उत्तर या अलर्ट है?"],
 };
 
 export type Key = keyof typeof lines;

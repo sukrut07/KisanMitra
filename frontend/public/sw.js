@@ -1,4 +1,4 @@
-const cacheName = "kisan-offline-v4";
+const cacheName = "kisan-offline-v5";
 const PRECACHE = ["/offline.html", "/manifest.webmanifest", "/icon192.png", "/icon512.png", "/brand/logo.svg", "/brand/logo-icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -26,7 +26,7 @@ self.addEventListener("fetch", (event) => {
   if (
     event.request.mode === "navigate" &&
     url.origin === location.origin &&
-    !url.pathname.startsWith("/api/")
+    /^\/([a-z]{2}\/)?farmer(\/|$)/.test(url.pathname)
   ) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match("/offline.html")),

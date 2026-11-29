@@ -73,7 +73,10 @@ def test_mobile_cookie_https_vs_lan_http_and_mpo_photo(scanner_clients, monkeypa
 
     # Verify MPO-tagged camera buffer converts cleanly without HTTP 422
     buf = BytesIO()
-    Image.new("RGB", (256, 256), (48, 120, 42)).save(buf, format="JPEG")
+    im1 = Image.new("RGB", (256, 256), (48, 120, 42))
+    im2 = Image.new("RGB", (256, 256), (52, 124, 46))
+    im1.save(buf, format="MPO", save_all=True, append_images=[im2])
+    assert Image.open(BytesIO(buf.getvalue())).format == "MPO"
     cleaned = clean_photo(buf.getvalue())
     assert cleaned[:2] == b"\xff\xd8"
     get_settings.cache_clear()

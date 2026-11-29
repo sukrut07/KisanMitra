@@ -662,5 +662,18 @@
   "Automated screening runtime is offline, so your photo is queued directly for expert review.": "સ્વચાલિત સ્ક્રીનીંગ ઉપલબ્ધ ન હોવાથી તમારો ફોટો સીધો નિષ્ણાત સમીક્ષા માટે મોકલ્યો છે.",
   "Listen in your language": "તમારી ભાષામાં સાંભળો",
   "Please select a JPEG, PNG, or WebP leaf photograph.": "કૃપા કરીને JPEG, PNG અથવા WebP પાંદડાનો ફોટો પસંદ કરો.",
-  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "આ ઉપકરણ પર HEIC/HEIF ફોટો રૂપાંતરિત થઈ શક્યો નહીં; કૃપા કરીને JPEG, PNG અથવા WebP વાપરો."
+  "HEIC/HEIF photos could not be converted on this device; export or capture as JPEG, PNG, or WebP.": "આ ઉપકરણ પર HEIC/HEIF ફોટો રૂપાંતરિત થઈ શક્યો નહીં; કૃપા કરીને JPEG, PNG અથવા WebP વાપરો.",
+  "KisanMitra Assistant": "કિસાનમિત્ર સહાયક",
+  "NLP + Verified Farm Data": "NLP અને ચકાસાયેલ ખેતરની માહિતી",
+  "Ask about daily irrigation, weather windows, soil pH, crop stages, alerts, or expert reviews.": "દૈનિક સિંચાઈ, હવામાન, જમીનનું pH, પાકનો તબક્કો અથવા નિષ્ણાતની સલાહ વિશે પૂછો.",
+  "New chat": "નવી વાતચીત",
+  "Close assistant": "સહાયક બંધ કરો",
+  "Open assistant": "સહાયક ખોલો",
+  "Analyzing farm records...": "ખેતરના રેકોર્ડ તપાસી રહ્યું છે...",
+  "Derived & Evidence": "ગણતરી અને પુરાવા",
+  "e.g. How much water for 2 acres today?": "દા.ત. આજે 2 એકર માટે કેટલું પાણી જોઈએ?",
+  "How much water does my crop need today?": "આજે મારા પાકને કેટલા પાણીની જરૂર છે?",
+  "Give me a full farm summary": "મારા ખેતરનો સંપૂર્ણ સારાંશ આપો",
+  "Check soil pH and 7-day weather": "જમીનનું pH અને 7 દિવસનું હવામાન તપાસો",
+  "Any expert replies or active alerts?": "કોઈ નિષ્ણાતનો જવાબ કે સક્રિય ચેતવણી છે?"
 }

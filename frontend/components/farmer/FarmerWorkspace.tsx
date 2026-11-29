@@ -30,6 +30,7 @@ import { Diary, flushDiary, Soil } from "../../app/records";
 import { History } from "../../app/network";
 import { AuthShell } from "../shared/AuthShell";
 import { ConnectCamera } from "../mobile-connect/ConnectCamera";
+import { FarmChatbot } from "../shared/FarmChatbot";
 import { WorkspaceHeader } from "../ui/WorkspaceHeader";
 import { EmptyState, ErrorBanner, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 import {
@@ -597,6 +598,16 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
             </button>
           </nav>
         </div>
+      )}
+      {state && state.farms.length > 0 && (
+        <FarmChatbot
+          farms={state.farms}
+          selectedFarmId={farm?.id}
+          onSelectFarm={select}
+          locale={locale}
+          t={t}
+          mode="drawer"
+        />
       )}
     </div>
   );

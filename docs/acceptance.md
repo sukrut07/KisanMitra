@@ -30,6 +30,12 @@ Alembic reached head. The backend suite passed 17 tests, Vitest passed 3 tests, 
 
 Both source PNGs matched their public assets by SHA-256. At 390 × 844, Chromium loaded the original wordmark and reported a 390px document width for the landing, about, farmer entry and expert entry pages in English, Marathi and Hindi. The local production frontend reached the backend health endpoint through its same-origin proxy.
 
+## Latest NLP Chatbot & Vercel Multi-Service Acceptance
+
+- **Backend (`cd backend && uv run python -m pytest -q`)**: `27 passed` (adding NLP entity extraction, derived FAO-56 liters computation, summary aggregation, multi-turn history, Gemini synthesis mock, and `"xyz"` `refer_to_expert` safety checks in `tests/test_nlp_agents.py`).
+- **Frontend Unit (`cd frontend && npm run test:unit`)**: `8 passed` across `en`, `mr`, `hi`, and all 6 regional catalogs (`gu`, `pa`, `kn`, `ta`, `te`, `bn`).
+- **Production Build & Playwright (`cd frontend && npm run build && npm run test:e2e`)**: `next build` clean and `20 passed` Chromium journeys including floating animated `FarmChatbot` drawer verification and zero horizontal overflow.
+
 ## Pending / Physical Hardware Items
 
 - Physical-device Android/iOS camera, microphone dictation, and audible voice playback depend on trusted HTTPS and browser/OS voices and were not tested on physical phone hardware.
@@ -47,3 +53,7 @@ In the production build, the phone browser followed the generated public HTTPS l
 Verified 2026-11-29. The production build, 24 backend tests and 8 unit tests passed. The full browser run passed 18 of 19 journeys, including both mobile pairing flows and report download. The audio transcription journey timed out, then passed its isolated rerun in 2.5 seconds. The downloaded report test checks embedded photo data and farm context, and the unit test checks escaping of untrusted farm names and expert replies.
 
 A production browser through the HTTPS tunnel uploaded a saved tomato image, synchronized the result to the desktop and downloaded the report successfully. Phone result pages had no horizontal overflow at widths 390, 768 and 1440. Dashboard and dialog screenshots were inspected at 1440 × 900. Physical-phone file saving and camera behavior remain unverified.
+
+## Workspace UI redesign, 9-language parity & mobile ML pipeline on 2026-11-29
+
+Verified 2026-11-29 after final edits: 25 FastAPI tests (`test_workflow.py`, `test_v2_features.py`, `test_demo_mode.py`, `test_crop_scanner.py`, `test_scan_sessions.py`), 8 Vitest unit tests, `next build --webpack`, and 19 Playwright Chromium journeys passed. Live local production verification (`127.0.0.1:8010` + `0.0.0.0:3000` with `DEMO_MODE=true` and `ConCaPlant-d76fe187`) confirmed landing page rendering at `/`, `Bell pepper — Bacterial Spot` (`93.2%`) mobile ONNX screening on `390×844`, zero `"English · "` fallback leaks in `/gu/dashboard`, logo redirect from `/en/scan` and `/en/dashboard` to `/[locale]`, and Leaflet map scroll isolation beneath the sticky header.

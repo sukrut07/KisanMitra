@@ -1,5 +1,12 @@
 # Changelog
 
+## Workspace UI Redesign, 9-Language Parity & Mobile ML Pipeline (2026-11-29)
+
+- **Shared Workspace Primitives & Editorial-Agri Redesign**: Created `WorkspaceHeader`, `SectionCard`, `StatCard`, `StatusBadge`, `EmptyState`, and `ErrorBanner` (`frontend/components/ui/`); redesigned `DashboardWorkspace`, `Overview`, `CropHealthAnalytics`, `FarmDetailTwin`, `FarmerWorkspace`, `MobileScanner`, `ConnectCamera`, `CameraScanner`, `ScreeningResults`, and `style.css` without altering the landing page (`/` or `components/marketing/*`).
+- **Consistent Landing Page Navigation & SW Scope**: KisanMitra logo and explicit `Home` pills across Dashboard, Farmer Workspace, and Mobile Scanner link directly to `/[locale]` landing pages; scoped `sw.js` (`kisan-offline-v5`) offline fallback strictly to Farmer PWA routes (`/[locale]/farmer`) so `/` is never hijacked by `offline.html`, and polished `offline.html`.
+- **Complete 9-Language Support**: Added missing and redesigned UI keys in `frontend/app/strings.ts` (`en`, `mr`, `hi`) and populated all 6 regional message catalogs (`gu`, `pa`, `kn`, `ta`, `te`, `bn`) to 664 aligned entries each with zero fallback leaks.
+- **Mobile Device ML & Camera Reliability**: Added smartphone `MPO` photo support (`backend/app/intelligence.py`), accurate client HTTPS vs HTTP LAN `km_scanner` cookie handling + `lan_ips` + farm weather summary (`backend/app/scan_sessions.py`), multi-strategy image resize/HEIC fallback under 4.2 MB (`frontend/lib/image-processing.ts`), `OverconstrainedError` and frame-readiness guards + native camera fallback (`frontend/hooks/useCamera.ts`, `CameraScanner.tsx`), synchronous mobile `SpeechSynthesis` (`VoiceRecorder.tsx`), and non-blocking `/progress` calls (`MobileScanner.tsx`).
+
 ## Crop Detection Engine Upgrade & Live ONNX Readiness (2026-11-29)
 
 - **Logo Navigation Routing**: Updated marketing (`Navigation.tsx`) and `DEMO_MODE` farmer (`FarmerWorkspace.tsx`) brand logo links to route cleanly to `/[locale]/dashboard` while keeping explicit localized home links and non-demo auth/role boundaries intact; updated `DashboardWorkspace.tsx` brand click to return to dashboard overview.
