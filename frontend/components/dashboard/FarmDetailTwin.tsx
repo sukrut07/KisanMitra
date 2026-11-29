@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, FarmTwin } from "../../app/types";
 import { Translate } from "../../app/panels";
+import { SectionCard, StatusBadge } from "../ui/WorkspacePrimitives";
 
 const TABS = [
   "overview",
@@ -18,10 +19,12 @@ const TABS = [
 export function FarmDetailTwin({
   farmId,
   t,
+  locale = "en",
   onClose,
 }: {
   farmId: number;
   t: Translate;
+  locale?: string;
   onClose: () => void;
 }) {
   const [twin, setTwin] = useState<FarmTwin | null>(null);
@@ -33,22 +36,25 @@ export function FarmDetailTwin({
       .catch(() => setTwin(null));
   }, [farmId]);
 
-  if (!twin) return <section><p>{t("loading")}</p></section>;
+  if (!twin) {
+    return (
+      <SectionCard>
+        <p>{t("loading")}</p>
+      </SectionCard>
+    );
+  }
 
   return (
-    <section className="twin-detail-card">
-      <div className="heading">
-        <div>
-          <small>{t("digitalTwin")} · #{twin.farm.id}</small>
-          <h2>
-            {twin.farm.name} · {twin.farm.district}
-          </h2>
-        </div>
-        <button className="secondary" onClick={onClose}>
+    <SectionCard
+      className="twin-detail-card"
+      eyebrow={`${t("digitalTwin")} · #${twin.farm.id}`}
+      title={`${twin.farm.name} · ${twin.farm.district}`}
+      action={
+        <button type="button" className="secondary" onClick={onClose}>
           {t("cancel")}
         </button>
-      </div>
-
+      }
+    >
       <div className="twin-tab-strip" role="tablist">
         {TABS.map((tab) => (
           <button
@@ -69,7 +75,7 @@ export function FarmDetailTwin({
           <aside>
             <b>{t("plotProfile")}</b>
             <p>
-              {twin.farm.area} acres · {twin.farm.soil} · {twin.farm.irrigation}
+              {twin.farm.area} {t("acresUnit")} · {twin.farm.soil} · {twin.farm.irrigation}
             </p>
             <small>
               {twin.farm.lat.toFixed(4)}, {twin.farm.lon.toFixed(4)}
@@ -79,8 +85,8 @@ export function FarmDetailTwin({
             <b>{t("growthStage")}</b>
             {twin.crop_stage ? (
               <p>
-                {t(twin.crop_stage.crop)} ({twin.crop_stage.stage}) · Day{" "}
-                {twin.crop_stage.days_after_sowing}/{twin.crop_stage.duration_days} · Kc{" "}
+                {t(twin.crop_stage.crop)} ({twin.crop_stage.stage}) · {t("day")}{" "}
+                {twin.crop_stage.days_after_sowing} {t("ofLabel")} {twin.crop_stage.duration_days} · Kc{" "}
                 {twin.crop_stage.kc}
               </p>
             ) : (
@@ -93,8 +99,14 @@ export function FarmDetailTwin({
       {activeTab === "cropCycle" && (
         <article>
           <b>{twin.active_cycle ? `${t(twin.active_cycle.crop)} ${twin.active_cycle.variety}` : "—"}</b>
-          <small>{t("sown")}: {twin.active_cycle?.sown || "—"}</small>
-          {twin.crop_stage && <p>{t("progressLabel")} {twin.crop_stage.progress_pct}% · {twin.crop_stage.scientific}</p>}
+          <small>
+            {t("sown")}: {twin.active_cycle?.sown || "—"}
+          </small>
+          {twin.crop_stage && (
+            <p>
+              {t("progressLabel")} {twin.crop_stage.progress_pct}% · {twin.crop_stage.scientific}
+            </p>
+          )}
         </article>
       )}
 
@@ -103,7 +115,7 @@ export function FarmDetailTwin({
           {twin.weather ? (
             <>
               <small>
-                {twin.weather.note} · Fetched {new Date(twin.weather.fetched).toLocaleString()}
+                {twin.weather.note} · {t("fetchedLabel")} {new Date(twin.weather.fetched).toLocaleString(locale)}
               </small>
               <div className="forecast">
                 {twin.weather.days.map((d) => (
@@ -123,12 +135,13 @@ export function FarmDetailTwin({
 
       {activeTab === "soil" && (
         <div>
-          <p>{t("soil")}: {twin.soil_profile.declared_type}</p>
+          <p>
+            {t("soil")}: {twin.soil_profile.declared_type}
+          </p>
           {twin.soil_profile.confirmed_report ? (
             <article>
               <b>
-                {twin.soil_profile.confirmed_report.source} ·{" "}
-                {twin.soil_profile.confirmed_report.measured}
+                {twin.soil_profile.confirmed_report.source} · {twin.soil_profile.confirmed_report.measured}
               </b>
               <dl>
                 {twin.soil_profile.confirmed_report.values.map((v) => (
@@ -150,10 +163,12 @@ export function FarmDetailTwin({
       {activeTab === "irrigation" && (
         <div>
           <p>
-            {t("estimatedDemand")}: {twin.water_budget.estimated_demand_litres.toLocaleString()} L ·
-            {t("logged")}: {twin.water_budget.recorded_irrigation_litres.toLocaleString()} L
+            {t("estimatedDemand")}: {twin.water_budget.estimated_demand_litres.toLocaleString(locale)} L ·{" "}
+            {t("logged")}: {twin.water_budget.recorded_irrigation_litres.toLocaleString(locale)} L
           </p>
-          <small>{t("assumedEfficiency")}: {twin.water_budget.assumptions.efficiency}</small>
+          <small>
+            {t("assumedEfficiency")}: {twin.water_budget.assumptions.efficiency}
+          </small>
         </div>
       )}
 
@@ -162,9 +177,18 @@ export function FarmDetailTwin({
           {!twin.observations.length && <p>{t("nocases")}</p>}
           {twin.observations.map((c) => (
             <article key={c.id}>
-              <b>Case #{c.id} · {c.screening.status}</b>
+              <b>
+                {t("caseLabel")} #{c.id} ·{" "}
+                <StatusBadge tone={c.screening.status === "preliminary" ? "healthy" : "warning"}>
+                  {t(c.screening.status)}
+                </StatusBadge>
+              </b>
               <p>{c.note}</p>
-              {c.reply && <aside>{c.reviewer}: {c.reply}</aside>}
+              {c.reply && (
+                <aside>
+                  {c.reviewer}: {c.reply}
+                </aside>
+              )}
             </article>
           ))}
         </div>
@@ -187,7 +211,7 @@ export function FarmDetailTwin({
           {!twin.events.length && <p>{t("noRecords")}</p>}
           {twin.events.map((ev) => (
             <article key={ev.id}>
-              <small>{new Date(ev.created * 1000).toLocaleString()}</small>
+              <small>{new Date(ev.created * 1000).toLocaleString(locale)}</small>
               <b>
                 {t(ev.kind)} · #{ev.reference}
               </b>
@@ -195,6 +219,6 @@ export function FarmDetailTwin({
           ))}
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }

@@ -1,11 +1,8 @@
 "use client";
-import Link from "next/link";
 import { formatAccountTag, workspaceUrl } from "../../app/types";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  Bell,
-  UserRound,
   Activity,
   BarChart3,
   BookOpen,
@@ -13,33 +10,38 @@ import {
   CloudRain,
   Droplets,
   FlaskConical,
+  History as HistoryIcon,
   LayoutGrid,
   Layers,
   LogOut,
   MapPin,
   MessagesSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
   Radar,
   Settings,
   Sliders,
   Sprout,
-  SunMoon,
 } from "lucide-react";
 import { api, State } from "../../app/types";
 import { translator } from "../../app/strings";
 import { Climate, Observations, Planner, Tasks, Traces } from "../../app/panels";
 import { History, Network } from "../../app/network";
 import { AuthShell } from "../shared/AuthShell";
-import { LanguageOptions } from "../shared/LanguageOptions";
-import { BrandMark } from "../BrandMark";
 import { Overview } from "./Overview";
 import { FarmDetailTwin } from "./FarmDetailTwin";
 import { ConnectCamera } from "../mobile-connect/ConnectCamera";
 import { CropHealthAnalytics } from "../crop-intelligence/CropHealthAnalytics";
+import { WorkspaceHeader } from "../ui/WorkspaceHeader";
+import { EmptyState, ErrorBanner, SectionCard, StatCard, StatusBadge } from "../ui/WorkspacePrimitives";
 import type { ClusterCircle } from "./LeafletMap";
 
 const LeafletMap = dynamic(() => import("./LeafletMap"), { ssr: false });
+
+function greetingKey(): "greetingMorning" | "greetingAfternoon" | "greetingEvening" {
+  const hr = new Date().getHours();
+  if (hr < 12) return "greetingMorning";
+  if (hr < 17) return "greetingAfternoon";
+  return "greetingEvening";
+}
 
 export function DashboardWorkspace({ locale }: { locale: string }) {
   const t = translator(locale);
@@ -101,6 +103,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
   }
 
   const farm = state?.farms.find((x) => x.id === selected) || state?.farms[0];
+  const unreadCount = (state?.alerts || []).filter((a) => !a.read).length;
 
   const navItems = [
     ["overview", LayoutGrid],
@@ -116,70 +119,55 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
     ["knowledgeLib", BookOpen],
     ["agentMonitor", Activity],
     ["impactAnalytics", BarChart3],
-    ["history", Layers],
+    ["history", HistoryIcon],
     ["preferences", Settings],
   ] as const;
 
+  const handleLogout = () =>
+    void update(async () => {
+      const isDemo = Boolean(document.documentElement.dataset.demoRole);
+      await api("/logout", {});
+      if (isDemo) {
+        localStorage.removeItem("km-environment");
+        location.reload();
+        return;
+      }
+      setState(null);
+    });
+
   return (
     <div className="km-dashboard-shell">
-      <header>
-        <div className="buttons">
-          <button
-            type="button"
-            className="iconbtn km-sidebar-toggle"
-            aria-label={t("toggleSidebar")} aria-expanded={!collapsed}
-            onClick={() => setCollapsed((c) => !c)}
-          >
-            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-          </button>
-          <Link
-            className="logo"
-            href={"/" + locale}
-            aria-label={t("home")}
-            onClick={() => {
-              open("overview");
-              setTwinFarmId(null);
-            }}
-          >
-            <BrandMark />
-          </Link>
-        </div>
-        <div className="headtools">
-          {state && <details className="km-header-menu"><summary aria-label={t("fieldAlerts")}><Bell size={19}/>{!!state.alerts?.filter(a=>!a.read).length && <span className="km-notification-dot"/>}</summary><div><b>{t("fieldAlerts")}</b>{state.alerts?.filter(a=>!a.read).length ? state.alerts.filter(a=>!a.read).slice(0,4).map(a=><p key={a.id}><b>{a.title}</b><small>{a.message}</small></p>) : <p>{t("noUnreadAlerts")}</p>}</div></details>}
-          {state && <details className="km-header-menu"><summary aria-label={t("workspaceMenu")}><UserRound size={19}/></summary><div><b>{formatAccountTag(state.user.name,t("demoLabel"))}</b><small>{t(state.user.role)}</small><Link href={`/${locale}/farmer`}>{t("farmerWorkspace")} ↗</Link><button className="textbtn" onClick={()=>open("preferences")}>{t("preferences")}</button></div></details>}
+      <WorkspaceHeader
+        locale={locale}
+        routeSlug="dashboard"
+        t={t}
+        dark={dark}
+        onToggleTheme={() => {
+          theme(!dark);
+          localStorage.setItem("km-dark", String(!dark));
+        }}
+        user={state?.user}
+        alerts={state?.alerts}
+        collapsed={collapsed}
+        onToggleCollapse={() => setCollapsed((c) => !c)}
+        switchHref={`/${locale}/farmer`}
+        switchLabel={t("farmerWorkspace")}
+        onOpenSettings={() => {
+          open("preferences");
+          setTwinFarmId(null);
+        }}
+        onLogout={handleLogout}
+        onLogoClick={() => {
+          open("overview");
+          setTwinFarmId(null);
+        }}
+      />
 
-          <Link className="textbtn" href={"/" + locale}>
-            {t("home")}
-          </Link>
-          <select
-            aria-label={t("nativeLanguage")}
-            value={locale}
-            onChange={(e) => location.assign("/" + e.target.value + "/dashboard")}
-          >
-            <LanguageOptions />
-          </select>
-          <button
-            className="iconbtn"
-            aria-label={t("theme")}
-            onClick={() => {
-              theme(!dark);
-              localStorage.setItem("km-dark", String(!dark));
-            }}
-          >
-            <SunMoon size={18} />
-          </button>
-        </div>
-      </header>
-
-      {error && (
-        <div role="alert" className="error">
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} />}
 
       {state === undefined ? (
-        <main>
-          <p>{t("loading")}</p>
+        <main className="km-loading-shell">
+          <p role="status">{t("loading")}</p>
         </main>
       ) : !state ? (
         <AuthShell
@@ -199,8 +187,11 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                 const IconComp = Icon;
                 return (
                   <button
+                    type="button"
                     key={key}
-                    aria-label={t(key)} title={t(key)} aria-current={tab === key ? "page" : undefined}
+                    aria-label={t(key)}
+                    title={t(key)}
+                    aria-current={tab === key ? "page" : undefined}
                     className={tab === key ? "active" : ""}
                     onClick={() => {
                       open(key);
@@ -216,21 +207,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
             <div className="account">
               <b>{formatAccountTag(state.user.name, t("demoLabel"))}</b>
               <small>{formatAccountTag(state.user.org, t("demoLabel"))}</small>
-              <button
-                className="textbtn"
-                onClick={() =>
-                  update(async () => {
-                    const isDemo = Boolean(document.documentElement.dataset.demoRole);
-                    await api("/logout", {});
-                    if (isDemo) {
-                      localStorage.removeItem("km-environment");
-                      location.reload();
-                      return;
-                    }
-                    setState(null);
-                  })
-                }
-              >
+              <button type="button" className="textbtn" onClick={handleLogout}>
                 <LogOut size={15} />
                 {t("logout")}
               </button>
@@ -238,30 +215,59 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
           </aside>
 
           <main className="content">
-            <div className="heading">
+            <div className="heading km-workspace-heading">
               <div>
-                <small>
-                  <MapPin size={14} />
-                  {formatAccountTag(state.user.org, t("demoLabel"))}
-                </small>
+                <div className="km-heading-meta">
+                  <small>
+                    <MapPin size={14} />
+                    {formatAccountTag(state.user.org, t("demoLabel"))} · {t("region")}
+                  </small>
+                  {tab === "overview" && (
+                    <div className="km-heading-badges">
+                      <StatusBadge tone="neutral">{state.farms.length} {t("farms")}</StatusBadge>
+                      <StatusBadge tone={state.stats.pending > 0 ? "warning" : "healthy"}>
+                        {state.stats.pending} {t("pending")}
+                      </StatusBadge>
+                      {unreadCount > 0 && (
+                        <StatusBadge tone="info">{unreadCount} {t("unreadAlerts")}</StatusBadge>
+                      )}
+                    </div>
+                  )}
+                </div>
+                {tab === "overview" && (
+                  <p className="km-editorial-greeting">{t(greetingKey())}</p>
+                )}
                 <h1>{t(tab === "overview" ? "intel" : tab)}</h1>
-                {state.user.role === "expert" && ["overview","cropHealth","cases"].includes(tab) && <ConnectCamera state={state} locale={locale} />}
+                {state.user.role === "expert" && ["overview", "cropHealth", "cases"].includes(tab) && (
+                  <ConnectCamera state={state} locale={locale} />
+                )}
               </div>
             </div>
 
             {state.user.role !== "expert" ? (
-              <a href={"/" + locale + "/farmer"}>{t("wrong")} ↗</a>
+              <SectionCard>
+                <a href={`/${locale}/farmer`}>{t("wrong")} ↗</a>
+              </SectionCard>
             ) : (
               <>
                 {twinFarmId !== null ? (
                   <FarmDetailTwin
                     farmId={twinFarmId}
                     t={t}
+                    locale={locale}
                     onClose={() => setTwinFarmId(null)}
                   />
                 ) : (
                   <>
-                    {tab === "overview" && <Overview state={state} t={t} locale={locale} onFarm={setTwinFarmId} onNavigate={open}/>}
+                    {tab === "overview" && (
+                      <Overview
+                        state={state}
+                        t={t}
+                        locale={locale}
+                        onFarm={setTwinFarmId}
+                        onNavigate={open}
+                      />
+                    )}
 
                     {tab === "network" && (
                       <Network
@@ -276,7 +282,13 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
 
                     {tab === "climateIntel" && (
                       <>
-                        {farm ? <Climate key={farm.id} t={t} farm={farm} /> : <p>{t("empty")}</p>}
+                        {farm ? (
+                          <Climate key={farm.id} t={t} farm={farm} />
+                        ) : (
+                          <SectionCard>
+                            <EmptyState message={t("empty")} />
+                          </SectionCard>
+                        )}
                       </>
                     )}
 
@@ -294,13 +306,9 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                     )}
 
                     {tab === "soilIntel" && (
-                      <section>
-                        <h2>{t("soilIntel")}</h2>
-                        <small>
-                          Verified measurements retain printed laboratory units. No unvalidated soil scores or fertilizer doses are synthesized.
-                        </small>
+                      <SectionCard title={t("soilIntel")} subtitle={t("soilDisclaimer")}>
                         {!state.soil_reports.length ? (
-                          <p>{t("noRecords")}</p>
+                          <EmptyState icon={FlaskConical} message={t("noRecords")} />
                         ) : (
                           state.soil_reports.map((rep) => (
                             <article key={rep.id}>
@@ -325,14 +333,11 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                             </article>
                           ))
                         )}
-                      </section>
+                      </SectionCard>
                     )}
 
                     {tab === "irrigationIntel" && (
-                      <section>
-                        <h2>{t("irrigationIntel")}</h2>
-                        <Planner t={t} area={farm?.area || 1} update={update} />
-                      </section>
+                      <Planner t={t} area={farm?.area || 1} update={update} />
                     )}
 
                     {tab === "simulator" && (
@@ -346,7 +351,9 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                         {farm ? (
                           <Tasks t={t} state={state} id={farm.id} expert={true} update={update} />
                         ) : (
-                          <p>{t("empty")}</p>
+                          <SectionCard>
+                            <EmptyState message={t("empty")} />
+                          </SectionCard>
                         )}
                       </>
                     )}
@@ -354,10 +361,10 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                     {tab === "knowledgeLib" && <KnowledgeLibraryPanel t={t} update={update} />}
 
                     {tab === "agentMonitor" && (
-                      <>
+                      <div className="km-stack">
                         <Traces t={t} />
                         <ModelRegistryPanel t={t} />
-                      </>
+                      </div>
                     )}
 
                     {tab === "impactAnalytics" && <ImpactPanel t={t} />}
@@ -379,17 +386,26 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                             <History state={state} t={t} id={farm.id} />
                           </>
                         ) : (
-                          <p>{t("empty")}</p>
+                          <SectionCard>
+                            <EmptyState message={t("empty")} />
+                          </SectionCard>
                         )}
                       </>
                     )}
 
                     {tab === "preferences" && (
-                      <section>
-                        <h2>{t("preferences")}</h2>
-                        <p>{t("organizationLabel")} {state.user.org}</p>
-                        <p>{t("roleLabel")} {state.user.role}</p>
-                      </section>
+                      <SectionCard title={t("preferences")}>
+                        <div className="km-pref-meta">
+                          <div>
+                            <small>{t("organizationLabel")}</small>
+                            <strong>{formatAccountTag(state.user.org, t("demoLabel"))}</strong>
+                          </div>
+                          <div>
+                            <small>{t("roleLabel")}</small>
+                            <strong>{t(state.user.role === "expert" ? "dashboard" : "farmer")}</strong>
+                          </div>
+                        </div>
+                      </SectionCard>
                     )}
                   </>
                 )}
@@ -419,11 +435,16 @@ function ScenarioSimulatorPanel({
     source: string;
   } | null>(null);
 
-  if (!farmId) return <section><p>{t("empty")}</p></section>;
+  if (!farmId) {
+    return (
+      <SectionCard title={t("simulator")}>
+        <EmptyState message={t("empty")} />
+      </SectionCard>
+    );
+  }
 
   return (
-    <section>
-      <h2>{t("simulator")}</h2>
+    <SectionCard title={t("simulator")}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -447,11 +468,11 @@ function ScenarioSimulatorPanel({
             <input name="area" type="number" step="any" defaultValue={area} required />
           </label>
           <label>
-            ET₀ (mm/day)
+            {t("et0")}
             <input name="et0" type="number" step="any" defaultValue={4.5} required />
           </label>
           <label>
-            Kc
+            {t("kc")}
             <input name="kc" type="number" step="any" defaultValue={1.05} required />
           </label>
           <label>
@@ -480,13 +501,13 @@ function ScenarioSimulatorPanel({
       {result && (
         <aside>
           <p>
-            {t("scenarioA")} {result.scenario_a.litres.toLocaleString()} L (₹{result.scenario_a.est_cost_inr}) ·
+            {t("scenarioA")} {result.scenario_a.litres.toLocaleString()} L (₹{result.scenario_a.est_cost_inr}) ·{" "}
             {t("scenarioB")} {result.scenario_b.litres.toLocaleString()} L (₹{result.scenario_b.est_cost_inr})
           </p>
           <small>{result.assumptions}</small>
         </aside>
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -511,10 +532,9 @@ function SurveillancePanel({ farms, t }: { t: (key: string) => string; farms: St
   }, [epsKm]);
 
   return (
-    <section>
-      <h2>{t("regionalDisease")}</h2>
+    <SectionCard title={t("regionalDisease")}>
       <label className="farmselect">
-        {t("radius")}: {epsKm}
+        {t("radius")}: {epsKm} km
         <input
           type="range"
           min={5}
@@ -523,31 +543,36 @@ function SurveillancePanel({ farms, t }: { t: (key: string) => string; farms: St
           onChange={(e) => setEpsKm(Number(e.target.value))}
         />
       </label>
-      <LeafletMap farms={farms} clusters={data?.clusters || []} />
+      <div className="km-map-card">
+        <LeafletMap farms={farms} clusters={data?.clusters || []} />
+      </div>
       {data && (
         <>
-          <small>{data.methodology} · Consented observations: {data.total_observations}</small>
-          {!data.clusters.length && <p>{t("noClusters")}</p>}
+          <small className="km-surveillance-meta">
+            {data.methodology} · {t("consentedObs")}: {data.total_observations}
+          </small>
+          {!data.clusters.length && <EmptyState icon={Radar} message={t("noClusters")} />}
           {data.clusters.map((cl) => (
             <article key={cl.cluster_id}>
               <b>
-                Cluster #{cl.cluster_id} · {cl.status}
+                {t("clusterLabel")} #{cl.cluster_id} · {cl.status}
               </b>
               <small>
-                {cl.observation_count} observations across {cl.farm_count} farms · Radius {cl.radius_km} km ·
-                Crops: {cl.crops.join(", ")}
+                {cl.observation_count} {t("observations")} · {cl.farm_count} {t("acrossFarms")} · {t("radiusKm")}{" "}
+                {cl.radius_km} km · {t("cropsLabel")}: {cl.crops.map((c) => t(c)).join(", ")}
               </small>
               <p>{cl.notice}</p>
             </article>
           ))}
         </>
       )}
-    </section>
+    </SectionCard>
   );
 }
 
 function KnowledgeLibraryPanel({
-  update, t,
+  update,
+  t,
 }: {
   t: (key: string) => string;
   update: (op: () => Promise<unknown>) => Promise<boolean>;
@@ -566,8 +591,7 @@ function KnowledgeLibraryPanel({
   }, []);
 
   return (
-    <section>
-      <h2>{t("knowledgeLib")}</h2>
+    <SectionCard title={t("knowledgeLib")}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -607,7 +631,8 @@ function KnowledgeLibraryPanel({
             {t("crop")} <input name="crop" defaultValue="tomato" required />
           </label>
           <label>
-            {t("languageLabel")} <select name="locale">
+            {t("languageLabel")}{" "}
+            <select name="locale">
               <option value="en">en</option>
               <option value="mr">mr</option>
               <option value="hi">hi</option>
@@ -625,7 +650,7 @@ function KnowledgeLibraryPanel({
       {items.map((it, i) => (
         <article key={i}>
           <b>
-            {it.title} ({it.locale} · {it.crop})
+            {it.title} ({it.locale} · {t(it.crop)})
           </b>
           <p>{it.text}</p>
           <a href={it.source} target="_blank" rel="noreferrer">
@@ -633,7 +658,7 @@ function KnowledgeLibraryPanel({
           </a>
         </article>
       ))}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -656,20 +681,19 @@ function ModelRegistryPanel({ t }: { t: (key: string) => string }) {
   }, []);
 
   return (
-    <section>
-      <h2>{t("modelRegistry")}</h2>
+    <SectionCard title={t("modelRegistry")}>
       {models.map((m) => (
         <article key={m.name}>
           <b>
             {m.name} ({m.version}) · {m.status}
           </b>
           <small>
-            {m.architecture} · Crops: {m.supported_crops.join(", ")}
+            {m.architecture} · {t("cropsLabel")}: {m.supported_crops.map((c) => t(c)).join(", ")}
           </small>
           <p>{m.known_limitations}</p>
         </article>
       ))}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -685,20 +709,21 @@ function ImpactPanel({ t }: { t: (key: string) => string }) {
       .catch(() => {});
   }, []);
 
-  if (!impact) return <section><p>{t("loading")}</p></section>;
+  if (!impact) {
+    return (
+      <SectionCard title={t("impactLedger")}>
+        <p>{t("loading")}</p>
+      </SectionCard>
+    );
+  }
 
   return (
-    <section>
-      <h2>{t("impactLedger")}</h2>
-      <small>{impact.methodology_notice}</small>
-      <div className="stats">
+    <SectionCard title={t("impactLedger")} subtitle={impact.methodology_notice}>
+      <div className="stats km-impact-grid">
         {Object.entries(impact.measured_counts).map(([k, v]) => (
-          <div key={k}>
-            <small>{k.replaceAll("_", " ")}</small>
-            <strong>{v.toLocaleString()}</strong>
-          </div>
+          <StatCard key={k} label={k.replaceAll("_", " ")} value={v.toLocaleString()} icon={BarChart3} />
         ))}
       </div>
-    </section>
+    </SectionCard>
   );
 }

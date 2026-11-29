@@ -51,8 +51,10 @@ export function ScanHistory({
                 </small>
                 {c.screening.top_candidates && c.screening.top_candidates.length > 0 && (
                   <small>
-                    Candidates:{" "}
-                    {c.screening.top_candidates.map((cand) => `${cand.label} (${Math.round(cand.score * 100)}%)`).join(" · ")}
+                    {t("candidatesLabel")}:{" "}
+                    {c.screening.top_candidates
+                      .map((cand) => `${formatScreeningLabel(cand.label, t)} (${Math.round(cand.score * 100)}%)`)
+                      .join(" · ")}
                   </small>
                 )}
                 {c.screening.limitations && <small>{c.screening.limitations}</small>}
@@ -108,9 +110,9 @@ export function ScanHistory({
                   <button
                     type="button"
                     className="secondary"
-                    onClick={() => update(() => apiFollowUpCase(c.id))}
+                    onClick={() => update(() => apiFollowUpCase(c.id, t("followUpPrompt")))}
                   >
-                    Request follow-up
+                    {t("requestFollowUp")}
                   </button>
                 </div>
               </form>
