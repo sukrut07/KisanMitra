@@ -1,3 +1,4 @@
+import os
 import secrets
 from datetime import date, datetime
 import time
@@ -39,9 +40,9 @@ from contextlib import asynccontextmanager
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    from .db import engine, is_sqlite, metadata
     s = get_settings()
-    if s.demo_mode and s.demo_database_url.startswith("sqlite"):
-        from .db import engine, metadata
+    if (s.demo_mode and is_sqlite) or (os.getenv("VERCEL") == "1" and is_sqlite):
         metadata.create_all(engine, checkfirst=True)
     yield
 

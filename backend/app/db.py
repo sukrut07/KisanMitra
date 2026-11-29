@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    event,
 )
 from sqlalchemy.orm import Session
 
@@ -26,7 +27,24 @@ settings = get_settings()
 url = settings.demo_database_url if settings.demo_mode else settings.database_url
 if settings.demo_mode and url == settings.database_url:
     raise RuntimeError("DEMO_DATABASE_URL must point to a separate database")
-engine = create_engine(url, pool_pre_ping=True)
+if os.getenv("VERCEL") == "1" and url.startswith("sqlite:///") and not url.startswith("sqlite:////tmp/"):
+    db_name = url.removeprefix("sqlite:///").lstrip("./") or "kisanmitra.db"
+    url = f"sqlite:////tmp/{db_name}"
+
+is_sqlite = url.startswith("sqlite")
+engine = create_engine(
+    url,
+    pool_pre_ping=True,
+    connect_args={"check_same_thread": False, "timeout": 15} if is_sqlite else {},
+)
+if is_sqlite and ":memory:" not in url:
+    @event.listens_for(engine, "connect")
+    def _configure_sqlite(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=15000")
+        cursor.close()
+
 metadata = MetaData()
 
 

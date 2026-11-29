@@ -1,6 +1,7 @@
 """KisanMitra 2.0 extended endpoints: Farm Twin, Alerts, SSE, Surveillance, Rotation, Knowledge, Voice, Models."""
 
 import asyncio
+from contextlib import contextmanager
 from .locales import Locale
 from datetime import date, datetime
 import json
@@ -318,16 +319,32 @@ def mount_v2_routes(api, prefix: str, get_farm, role, scope, today_fn):
         s.commit()
         return {"ok": True, **data.model_dump()}
 
+    @contextmanager
+    def _short_db(request: Request):
+        provider = request.app.dependency_overrides.get(db, db)
+        gen = provider()
+        session = next(gen)
+        try:
+            yield session
+        finally:
+            try:
+                next(gen)
+            except StopIteration:
+                pass
+            else:
+                gen.close()
+
     @r.get("/events/stream")
-    async def stream_events(request: Request, max_ticks: int = 24, s=Depends(db)):
+    async def stream_events(request: Request, max_ticks: int = 24):
         """Authenticated Server-Sent Events stream scoped to the current user's farms/org."""
-        user = current(request, s)
-        ids = scope(user)
-        bounded_ticks = max(1, min(60, max_ticks))
-        last_id = (
-            s.scalar(select(events.c.id).where(events.c.farm_id.in_(ids)).order_by(events.c.id.desc()).limit(1))
-            or 0
-        )
+        with _short_db(request) as s:
+            user = current(request, s)
+            ids = scope(user)
+            bounded_ticks = max(1, min(60, max_ticks))
+            last_id = (
+                s.scalar(select(events.c.id).where(events.c.farm_id.in_(ids)).order_by(events.c.id.desc()).limit(1))
+                or 0
+            )
 
         async def event_generator():
             nonlocal last_id
@@ -336,17 +353,17 @@ def mount_v2_routes(api, prefix: str, get_farm, role, scope, today_fn):
             while ticks < bounded_ticks:
                 if await request.is_disconnected():
                     break
-                s.expire_all()
-                new_rows = (
-                    s.execute(
-                        select(events)
-                        .where(events.c.farm_id.in_(ids), events.c.id > last_id)
-                        .order_by(events.c.id.asc())
-                        .limit(50)
+                with _short_db(request) as s:
+                    new_rows = (
+                        s.execute(
+                            select(events)
+                            .where(events.c.farm_id.in_(ids), events.c.id > last_id)
+                            .order_by(events.c.id.asc())
+                            .limit(50)
+                        )
+                        .mappings()
+                        .all()
                     )
-                    .mappings()
-                    .all()
-                )
                 for row in new_rows:
                     last_id = row["id"]
                     yield f"id: {last_id}\nevent: farm_event\ndata: {json.dumps(dict(row))}\n\n"
