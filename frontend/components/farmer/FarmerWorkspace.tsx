@@ -55,6 +55,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
   const [online, setOnline] = useState(true);
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [pendingQueueCount, setPendingQueueCount] = useState(0);
+  const [twinRev, setTwinRev] = useState(0);
 
   const flushAllOffline = useCallback(async (userId: number) => {
     await flushDiary(userId);
@@ -129,27 +130,29 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
   }, [dark]);
 
   const farm = state?.farms.find((x) => x.id === selected) || state?.farms[0];
+  const farmId = farm?.id;
+  const userId = state?.user?.id;
 
   useEffect(() => {
-    if (!farm || !state) {
+    if (!farmId || !userId) {
       setTwin(null);
       return;
     }
     let active = true;
-    api<FarmTwin>(`/farms/${farm.id}/twin`)
+    api<FarmTwin>(`/farms/${farmId}/twin`)
       .then((res) => {
         if (!active) return;
         setTwin(res);
-        saveCachedSnapshot(`twin-${farm.id}`, state.user.id, res).catch(() => {});
+        saveCachedSnapshot(`twin-${farmId}`, userId, res).catch(() => {});
       })
       .catch(async () => {
-        const cached = await readCachedSnapshot<FarmTwin>(`twin-${farm.id}`, state.user.id);
+        const cached = await readCachedSnapshot<FarmTwin>(`twin-${farmId}`, userId);
         if (active && cached) setTwin(cached);
       });
     return () => {
       active = false;
     };
-  }, [farm, state]);
+  }, [farmId, userId, twinRev]);
 
   async function update(op: () => Promise<unknown>) {
     wait(true);
@@ -157,6 +160,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
     try {
       await op();
       await refresh();
+      setTwinRev((r) => r + 1);
       return true;
     } catch (e) {
       err((e as Error).message);
@@ -447,7 +451,6 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
 
                 {tab === "cases" && (
                   <Observations
-                    key={farm?.id}
                     t={t}
                     state={state}
                     id={farm?.id}
