@@ -6,10 +6,19 @@ import {
   ClipboardList,
   CloudRain,
   Droplets,
+  FlaskConical,
   Sprout,
+  UploadCloud,
 } from "lucide-react";
-import { api, Farm, State, Weather } from "./types";
+import { api, Case, Farm, State, Weather } from "./types";
 import { SpeechPlaybackButton, VoiceRecorder } from "../components/shared/VoiceRecorder";
+import { CameraScanner } from "../components/crop-intelligence/CameraScanner";
+import { ImageUpload } from "../components/crop-intelligence/ImageUpload";
+import { DemoCropGallery } from "../components/crop-intelligence/DemoCropGallery";
+import { ScreeningResults } from "../components/crop-intelligence/ScreeningResults";
+import { ScanHistory } from "../components/crop-intelligence/ScanHistory";
+import { normalizeCapturedImage, UnsupportedImageFormatError } from "../lib/image-processing";
+import type { DemoCropSample } from "../lib/crop-scanner";
 
 export type Translate = (key: string) => string;
 export type Submit = (op: () => Promise<unknown>) => Promise<boolean>;
@@ -330,6 +339,7 @@ export function Observations({
   expert,
   update,
   locale,
+  onSelectFarm,
 }: {
   t: Translate;
   state: State;
@@ -337,11 +347,16 @@ export function Observations({
   expert: boolean;
   update: Submit;
   locale: string;
+  onSelectFarm?: (farmId: number) => void;
 }) {
   const rows = state.cases.filter((x) => !id || x.farm_id === id);
-  const [note, setNote] = useState(""),
-    [photo, setPhoto] = useState<File>(),
-    [message, setMessage] = useState("");
+  const [scanMode, setScanMode] = useState<"upload" | "camera" | "demo">("upload");
+  const [note, setNote] = useState("");
+  const [photo, setPhoto] = useState<File>();
+  const [formatError, setFormatError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
+  const [optimisticCase, setOptimisticCase] = useState<Case | null>(null);
   const [preview, setPreview] = useState("");
 
   useEffect(() => {
@@ -354,183 +369,219 @@ export function Observations({
     return () => URL.revokeObjectURL(url);
   }, [photo]);
 
+  async function handleFileSelection(raw?: File) {
+    setFormatError("");
+    if (!raw) {
+      setPhoto(undefined);
+      return;
+    }
+    try {
+      const normalized = await normalizeCapturedImage(raw);
+      setPhoto(normalized);
+    } catch (err) {
+      setPhoto(undefined);
+      setFormatError(err instanceof UnsupportedImageFormatError ? err.message : t("speechError"));
+    }
+  }
+
+  async function submitObservation(
+    targetFarmId: number,
+    file: File,
+    customNote: string,
+    extraForm?: FormData,
+  ) {
+    if (submitting) return false;
+    setSubmitting(true);
+    try {
+      const data = new FormData();
+      if (extraForm) {
+        for (const [name, f] of extraForm) {
+          if (f instanceof File && f.size && name.endsWith("_photo")) data.set(name, f);
+        }
+      }
+      data.set("photo", file);
+      data.set("note", customNote);
+      let created: { id: number; screening: Case["screening"] } | null = null;
+      const ok = await update(async () => {
+        created = await api<{ id: number; screening: Case["screening"] }>(
+          "/farms/" + targetFarmId + "/observations",
+          data,
+        );
+      });
+      if (ok && created) {
+        const res = created as { id: number; screening: Case["screening"] };
+        const cycle = state.cycles.find((c) => c.farm_id === targetFarmId);
+        setActiveCaseId(res.id);
+        setOptimisticCase({
+          id: res.id,
+          farm_id: targetFarmId,
+          cycle_id: cycle?.id || 0,
+          note: customNote,
+          created: Math.floor(Date.now() / 1000),
+          reply: null,
+          reviewer: null,
+          read: false,
+          screening: res.screening,
+        });
+        return true;
+      }
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function runDemoCropScan(file: File, sample: DemoCropSample) {
+    if (!id) return;
+    const matchingCycle = state.cycles.find((c) => c.crop === sample.crop);
+    const targetFarmId = matchingCycle ? matchingCycle.farm_id : id;
+    if (matchingCycle && matchingCycle.farm_id !== id && onSelectFarm) {
+      onSelectFarm(matchingCycle.farm_id);
+    }
+    const demoNote = `[Demo Sample: ${sample.expected_dataset_label}]`;
+    await submitObservation(targetFarmId, file, demoNote);
+  }
+
+  const inspectedCase =
+    rows.find((c) => c.id === activeCaseId) ||
+    (optimisticCase && optimisticCase.id === activeCaseId ? optimisticCase : null);
+  const historyRows = inspectedCase ? rows.filter((c) => c.id !== inspectedCase.id) : rows;
+  const activeFarm = state.farms.find((f) => f.id === id);
+  const activeCycle = state.cycles.find((c) => c.farm_id === id);
+
   return (
     <>
       {!expert && id && (
-        <section>
-          <h2>
-            <Camera />
-            {t("observe")}
-          </h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!photo) return;
-              const form = e.currentTarget;
-              const data = new FormData();
-              for (const [name, f] of new FormData(form))
-                if (f instanceof File && f.size && name.endsWith("_photo"))
-                  data.set(name, f);
-              data.set("photo", photo);
-              data.set("note", note);
-              if (await update(() => api("/farms/" + id + "/observations", data))) {
-                form.reset();
-                setNote("");
-                setPhoto(undefined);
-              }
-            }}
-          >
-            <label>
-              {t("photo")}
-              <input
-                required={!photo}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => setPhoto(e.target.files?.[0])}
-              />
-            </label>
-            {preview && <img src={preview} width="128" alt={t("photo")} />}
-            <label>
-              {t("camera")}
-              <input
-                type="file"
-                capture="environment"
-                accept="image/*"
-                onChange={(e) => setPhoto(e.target.files?.[0])}
-              />
-            </label>
-            <details>
-              <summary>{t("otherPhotos")}</summary>
-              {["plant", "detail", "field"].map((v) => (
-                <label key={v}>
-                  {t(v + "Photo")}
-                  <input
-                    type="file"
-                    name={v + "_photo"}
-                    accept="image/png,image/jpeg,image/webp"
-                  />
-                </label>
-              ))}
-            </details>
-            <label>
-              {t("note")}
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-            </label>
-            <VoiceRecorder
-              locale={locale}
+        <section className="km-scanner-panel">
+          <div className="km-scanner-head">
+            <h2>
+              <Camera />
+              {t("observe")}
+            </h2>
+            {activeFarm && activeCycle && (
+              <small>
+                {activeFarm.name} · {t(activeCycle.crop)}
+              </small>
+            )}
+          </div>
+
+          <div className="km-scanner-tabs" role="tablist" aria-label={t("observe")}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scanMode === "upload"}
+              className={scanMode === "upload" ? "" : "secondary"}
+              onClick={() => setScanMode("upload")}
+            >
+              <UploadCloud size={15} /> {t("uploadMode")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scanMode === "camera"}
+              className={scanMode === "camera" ? "" : "secondary"}
+              onClick={() => setScanMode("camera")}
+            >
+              <Camera size={15} /> {t("liveCameraMode")}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={scanMode === "demo"}
+              className={scanMode === "demo" ? "" : "secondary"}
+              onClick={() => setScanMode("demo")}
+            >
+              <FlaskConical size={15} /> {t("demoCropMode")}
+            </button>
+          </div>
+
+          {scanMode === "demo" ? (
+            <DemoCropGallery
               t={t}
-              onTranscript={(text) => setNote((n) => (n ? n + " " + text : text))}
+              busy={submitting}
+              activeCrop={activeCycle?.crop}
+              onRunDemoScan={runDemoCropScan}
             />
-            <div className="buttons">
-              <button>{t("send")}</button>
-            </div>
-          </form>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!photo || submitting) return;
+                const form = e.currentTarget;
+                const ok = await submitObservation(id, photo, note, new FormData(form));
+                if (ok) {
+                  form.reset();
+                  setNote("");
+                  setPhoto(undefined);
+                }
+              }}
+            >
+              {scanMode === "camera" ? (
+                <CameraScanner
+                  t={t}
+                  selectedFile={photo}
+                  previewUrl={preview}
+                  onCapture={(file) => void handleFileSelection(file)}
+                  onFallbackFile={(file) => void handleFileSelection(file)}
+                  onClear={() => setPhoto(undefined)}
+                />
+              ) : (
+                <ImageUpload
+                  t={t}
+                  selectedFile={photo}
+                  previewUrl={preview}
+                  formatError={formatError}
+                  onSelectFile={(file) => void handleFileSelection(file)}
+                  onClear={() => {
+                    setPhoto(undefined);
+                    setFormatError("");
+                  }}
+                />
+              )}
+              <label>
+                {t("note")}
+                <textarea value={note} onChange={(e) => setNote(e.target.value)} />
+              </label>
+              <VoiceRecorder
+                locale={locale}
+                t={t}
+                onTranscript={(text) => setNote((n) => (n ? n + " " + text : text))}
+              />
+              <div className="buttons">
+                <button disabled={!photo || submitting}>
+                  {submitting ? t("loading") : t("send")}
+                </button>
+              </div>
+            </form>
+          )}
         </section>
       )}
-      <section>
-        <h2>
-          <ClipboardList />
-          {t("cases")}
-        </h2>
-        {!rows.length && <p>{t("nocases")}</p>}
-        {rows.map((c) => (
-          <article key={c.id}>
-            <div className="case">
-              <a
-                href={workspaceUrl("/cases/" + c.id + "/image")}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <img
-                  width="70"
-                  height="70"
-                  alt={t("photo")}
-                  src={workspaceUrl("/cases/" + c.id + "/image")}
-                />
-              </a>
-              <div>
-                <b>
-                  {state.farms.find((f) => f.id === c.farm_id)?.name} · #{c.id}
-                  {c.priority && c.priority !== "normal" ? ` · ${c.priority.toUpperCase()}` : ""}
-                </b>
-                <small>
-                  {t(c.screening.status)} {c.screening.label}
-                  {c.screening.version ? ` (${c.screening.version})` : ""}
-                </small>
-                {c.screening.top_candidates && c.screening.top_candidates.length > 0 && (
-                  <small>
-                    Candidates:{" "}
-                    {c.screening.top_candidates.map((cand) => cand.label).join(" · ")}
-                  </small>
-                )}
-                {c.screening.limitations && <small>{c.screening.limitations}</small>}
-                <p>{c.note}</p>
-                {state.photos
-                  .filter((p) => p.case_id === c.id)
-                  .map((p) => (
-                    <a
-                      key={p.id}
-                      target="_blank"
-                      rel="noreferrer"
-                      href={workspaceUrl("/cases/" + c.id + "/photos/" + p.id)}
-                    >
-                      {t(p.view + "Photo")} ↗{" "}
-                    </a>
-                  ))}
-              </div>
-            </div>
-            {c.reply ? (
-              <aside>
-                <b>{c.reviewer}</b>
-                <p>{c.reply}</p>
-                <div className="buttons">
-                  <SpeechPlaybackButton text={c.reply} locale={locale} t={t} />
-                  {!expert && !c.read && (
-                    <button
-                      className="textbtn"
-                      onClick={() => update(() => api("/cases/" + c.id + "/read", {}))}
-                    >
-                      {t("read")}
-                    </button>
-                  )}
-                </div>
-              </aside>
-            ) : expert ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const reply = new FormData(e.currentTarget).get("reply");
-                  void update(() => api("/cases/" + c.id + "/review", { reply }));
-                }}
-              >
-                <label>
-                  {t("review")}
-                  <textarea name="reply" required minLength={2} />
-                </label>
-                <div className="buttons">
-                  <button>{t("submit")}</button>
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={() =>
-                      update(() =>
-                        api("/cases/" + c.id + "/request-info", {
-                          message: "Please capture a close-up of the affected stem or leaf underside.",
-                        }),
-                      )
-                    }
-                  >
-                    Request follow-up
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <small>{t("pending")}</small>
-            )}
-          </article>
-        ))}
-      </section>
-      {message && <p role="status">{message}</p>}
+
+      {inspectedCase && (
+        <ScreeningResults
+          caseItem={inspectedCase}
+          imageSrc={workspaceUrl("/cases/" + inspectedCase.id + "/image")}
+          farmName={state.farms.find((f) => f.id === inspectedCase.farm_id)?.name || activeFarm?.name || ""}
+          cropName={state.cycles.find((c) => c.id === inspectedCase.cycle_id)?.crop || activeCycle?.crop}
+          locale={locale}
+          t={t}
+          expert={expert}
+          update={update}
+          onScanAgain={() => setActiveCaseId(null)}
+        />
+      )}
+
+      {(historyRows.length > 0 || !inspectedCase) && (
+        <ScanHistory
+          t={t}
+          state={state}
+          rows={historyRows}
+          expert={expert}
+          locale={locale}
+          update={update}
+          onInspect={(c) => setActiveCaseId(c.id)}
+        />
+      )}
     </>
   );
 }

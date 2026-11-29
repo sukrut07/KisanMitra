@@ -454,6 +454,7 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
                     expert={false}
                     update={update}
                     locale={locale}
+                    onSelectFarm={(fid) => select(fid)}
                   />
                 )}
 

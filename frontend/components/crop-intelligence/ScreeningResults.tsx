@@ -1,7 +1,7 @@
 "use client";
 import { AlertTriangle, CheckCircle2, Clock, HelpCircle, RotateCcw, ShieldAlert } from "lucide-react";
-import type { Case } from "../../app/types";
-import type { Translate } from "../../app/panels";
+import { api, type Case } from "../../app/types";
+import type { Submit, Translate } from "../../app/panels";
 import { formatScreeningLabel } from "../../lib/crop-scanner";
 import { SpeechPlaybackButton } from "../shared/VoiceRecorder";
 import { PredictionChart } from "./PredictionChart";
@@ -13,6 +13,8 @@ export function ScreeningResults({
   cropName,
   locale,
   t,
+  expert = false,
+  update,
   onScanAgain,
   onJumpToHistory,
 }: {
@@ -22,6 +24,8 @@ export function ScreeningResults({
   cropName?: string;
   locale: string;
   t: Translate;
+  expert?: boolean;
+  update?: Submit;
   onScanAgain?: () => void;
   onJumpToHistory?: () => void;
 }) {
@@ -117,7 +121,18 @@ export function ScreeningResults({
             <aside>
               <b>{caseItem.reviewer || t("review")}</b>
               <p>{caseItem.reply}</p>
-              <SpeechPlaybackButton text={caseItem.reply} locale={locale} t={t} />
+              <div className="buttons">
+                <SpeechPlaybackButton text={caseItem.reply} locale={locale} t={t} />
+                {!expert && !caseItem.read && update && (
+                  <button
+                    type="button"
+                    className="textbtn"
+                    onClick={() => update(() => api("/cases/" + caseItem.id + "/read", {}))}
+                  >
+                    {t("read")}
+                  </button>
+                )}
+              </div>
             </aside>
           )}
 

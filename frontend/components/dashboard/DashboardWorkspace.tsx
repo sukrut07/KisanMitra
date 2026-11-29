@@ -41,6 +41,7 @@ import { AuthShell } from "../shared/AuthShell";
 import { LanguageOptions } from "../shared/LanguageOptions";
 import { BrandMark } from "../BrandMark";
 import { FarmDetailTwin } from "./FarmDetailTwin";
+import { CropHealthAnalytics } from "../crop-intelligence/CropHealthAnalytics";
 import type { ClusterCircle } from "./LeafletMap";
 
 const LeafletMap = dynamic(() => import("./LeafletMap"), { ssr: false });
@@ -333,13 +334,16 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
                     )}
 
                     {(tab === "cropHealth" || tab === "cases") && (
-                      <Observations
-                        t={t}
-                        state={state}
-                        expert={true}
-                        update={update}
-                        locale={locale}
-                      />
+                      <>
+                        {tab === "cropHealth" && <CropHealthAnalytics state={state} t={t} />}
+                        <Observations
+                          t={t}
+                          state={state}
+                          expert={true}
+                          update={update}
+                          locale={locale}
+                        />
+                      </>
                     )}
 
                     {tab === "soilIntel" && (
