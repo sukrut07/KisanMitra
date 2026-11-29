@@ -1,5 +1,12 @@
 # Changelog
 
+## Crop Detection Engine Upgrade & Live ONNX Readiness (2026-11-29)
+
+- **Logo Navigation Routing**: Updated marketing (`Navigation.tsx`) and `DEMO_MODE` farmer (`FarmerWorkspace.tsx`) brand logo links to route cleanly to `/[locale]/dashboard` while keeping explicit localized home links and non-demo auth/role boundaries intact; updated `DashboardWorkspace.tsx` brand click to return to dashboard overview.
+- **Backend ONNX Readiness & Diagnostics**: Added CWD-independent `resolve_vision_model_path()` and `get_model_readiness()` in `backend/app/onnx_vision.py`, consolidated `intelligence.py` and `routes_v2.py` (`/public/models-summary`, `/models`) without leaking filesystem paths, added EXIF orientation normalization, `inference_ms`, `predicted_crop_hint`, `quality_warnings`, and `crop_mismatch` reason, and seeded 3 isolated demo farms (`tomato` Pune, `potato` Nashik, `pepper` Satara) in `DEMO_MODE=true`.
+- **Dedicated Camera, Upload, Demo Gallery & Analytics UI**: Built `useCamera` hook (`getUserMedia`, front/rear switch, strict `MediaStream` track cleanup, capability-gated torch/zoom, file capture fallback), client image normalization (`image-processing.ts`, HEIC guidance), `CameraScanner`, `ImageUpload`, 9-sample PlantVillage `DemoCropGallery` (`frontend/public/demo-crops/manifest.json`), `PredictionChart`, `ScreeningResults`, `ScanHistory`, and Expert `CropHealthAnalytics` across all 9 locales, plus stabilized plot selection state across `Observations`.
+- **Verification**: Passed `21` backend `pytest` cases (including `test_crop_scanner.py`), `7` `vitest` unit tests, `next build --webpack`, `17` Playwright Chromium E2E tests (`crop-scanner.spec.ts`, `journey.spec.ts`, `refinements.spec.ts`), and live `DEMO_MODE=true` ONNX inference across Tomato (`91.0%`), Potato (`94.7%`), Pepper (`93.2%`), Onion (`17.3%` uncertain), and low-light quality gates.
+
 ## UI/UX refinement, 3D containment, 9 locales & Demo Mode (2026-11-29)
 
 - Replaced R3F's internal deprecated `THREE.Clock` with a `THREE.Timer`-backed adapter and filtered upstream `THREE.Clock` constructor deprecation log (`FarmCanvas.tsx`), added `/dashboard` and `/farmer` root redirects, bundled `leaflet/dist/leaflet.css` directly in `LeafletMap.tsx`, deferred SSE `EventSource` subscriptions until authenticated, and added `MediaRecorder.start(150)` chunking in `VoiceRecorder.tsx`.

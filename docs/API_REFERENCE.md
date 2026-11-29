@@ -6,6 +6,7 @@ All routes share prefix `/api/v1`. Interactive Swagger schema is available at `/
 - `POST /api/v1/register` — Register farmer account in `"Maharashtra pilot"`, issue `km_session` HttpOnly cookie.
 - `POST /api/v1/login` — Authenticate farmer or expert, issue `km_session`.
 - `POST /api/v1/logout` — Revoke session digest and clear cookie.
+- `GET /api/v1/demo/status` & `POST /api/v1/demo/session?workspace=farmer|expert` — Explicit `DEMO_MODE=true` isolated session provisioning (`Demo-*` org with Pune tomato, Nashik potato, and Satara bell pepper demo plots).
 - `GET /api/v1/health` — Database liveness probe.
 
 ## Farms, Twin, Cycles & Water
@@ -25,7 +26,7 @@ All routes share prefix `/api/v1`. Interactive Swagger schema is available at `/
 - `GET /api/v1/events/stream` — Authenticated Server-Sent Events stream scoped to `owner`/`org`.
 
 ## Observations, OCR, Surveillance & AI
-- `POST /api/v1/farms/{fid}/observations` — Multi-photo upload (`photo`, `plant_photo`, `detail_photo`, `field_photo`) + ONNX screening + case creation.
+- `POST /api/v1/farms/{fid}/observations` — Multi-photo upload (`photo`, `plant_photo`, `detail_photo`, `field_photo`) + ONNX screening (`status`, `label`, `confidence`, `threshold`, `inference_ms`, `top_candidates`, `quality_warnings`, `predicted_crop_hint`, `reason`, `version`, `limitations`) + case creation (`{id, screening}`).
 - `GET /api/v1/cases/{cid}/image` & `/photos/{pid}` — Scoped private JPEG responses (`no-store`).
 - `POST /api/v1/cases/{cid}/review`, `/read`, `/priority`, `/request-info` — Expert review loop.
 - `POST /api/v1/farms/{fid}/diary` — Idempotent field/voice diary entry.
@@ -33,6 +34,6 @@ All routes share prefix `/api/v1`. Interactive Swagger schema is available at `/
 - `POST /api/v1/farms/{fid}/ask` & `GET /api/v1/agent-runs` — Controlled agent workflow & sanitized traces.
 - `GET /api/v1/surveillance` — Expert Haversine DBSCAN clustering over consented farms.
 - `POST /api/v1/rotation/plan`, `POST /api/v1/suitability/estimate` — Deterministic rotation & suitability baseline.
-- `GET /api/v1/knowledge`, `POST /api/v1/knowledge`, `GET /api/v1/models`, `GET /api/v1/impact`.
+- `GET /api/v1/knowledge`, `POST /api/v1/knowledge`, `GET /api/v1/models` (sanitized model readiness: `loaded`, `provider`, `input_shape`, without host filesystem paths), `GET /api/v1/impact`.
 - `GET /api/v1/voice/status`, `POST /api/v1/voice/transcribe`, `/synthesize`, `/parse-diary`.
-- `GET /api/v1/public/models-summary`, `GET /api/v1/public/weather-preview` — Public unauthenticated summaries.
+- `GET /api/v1/public/models-summary` (public ONNX readiness & 8-crop registry without filesystem paths), `GET /api/v1/public/weather-preview` — Public unauthenticated summaries.
