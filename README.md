@@ -7,9 +7,24 @@ A multilingual, software-first agricultural decision-support platform addressing
 - **GitHub Repository**: https://github.com/sukrut07/KisanMitra
 - **Project Drive (Demos, Assets & Presentations)**: https://drive.google.com/drive/folders/11-ON3FBrQvylVQkEfoA5mvLNF5FuuhPI
 - **PS 03 Compliance Matrix**: [docs/PS03_COMPLIANCE.md](docs/PS03_COMPLIANCE.md)
+- **Model Evaluation & Registry**: [docs/MODEL_EVALUATION.md](docs/MODEL_EVALUATION.md) · [docs/MODEL_REGISTRY.md](docs/MODEL_REGISTRY.md)
 - **Architecture & Workflows**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/ARCHITECTURAL_WORKFLOW.md](docs/ARCHITECTURAL_WORKFLOW.md) · [docs/TECH_STACK.md](docs/TECH_STACK.md)
 - **API & Schema**: [docs/API_REFERENCE.md](docs/API_REFERENCE.md) · [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md)
 - **Feature Status & Responsible AI**: [docs/FEATURE_STATUS.md](docs/FEATURE_STATUS.md) · [docs/RESPONSIBLE_AI.md](docs/RESPONSIBLE_AI.md) · [docs/INDEX.md](docs/INDEX.md)
+
+---
+
+## Significance & Why KisanMitra Matters
+
+Smallholder farmers face four compounding bottlenecks in climate and crop decisions: generic district-level weather alerts, unverified AI predictions without human accountability, connectivity/literacy barriers, and zero feedback loops to measure whether advisories actually worked. KisanMitra closes all four loops in a single open, auditable system:
+
+```mermaid
+flowchart LR
+    G1["Generic Weather & Water Advice"] -->|KisanMitra| S1["Farm-Specific Open-Meteo ET0 + FAO-56 Budget + Uncertainty"]
+    G2["Unverified Black-Box AI"] -->|KisanMitra| S2["ONNX 0.85 Abstention Gate + Mandatory Expert Review"]
+    G3["Connectivity & Language Barriers"] -->|KisanMitra| S3["9 Languages + Voice + Offline IndexedDB + WhatsApp/SMS/HTML"]
+    G4["No Outcome Tracking"] -->|KisanMitra| S4["6-Metric PS 03 Impact, Comprehension & Validation Telemetry"]
+```
 
 ---
 
@@ -100,6 +115,108 @@ flowchart LR
     Synth --> Out["9-Language UI + Audio Playback + Native Report Download"]
     Review --> Out
 ```
+
+---
+
+## Additional Core Workflows
+
+### 1. Adaptive Crop Calendar & Weather-Triggered Reassessment
+
+```mermaid
+flowchart TD
+    Sow["Farm Registered + Crop Sown Date"] --> Stage["Compute Growth Stage & Kc (26-Crop Catalog)"]
+    Stage --> Forecast["Fetch Open-Meteo 7-Day Forecast & ET0"]
+    Forecast --> Check{"Heavy Rain (>12mm) or Heat Stress?"}
+    Check -->|No| Keep["Keep Scheduled Irrigation & Field Tasks"]
+    Check -->|Yes| Propose["Create Pending Calendar Revision + Evidence"]
+    Propose --> Choice{"Farmer Decision"}
+    Choice -->|Confirm| Shift["Update Action Due Date + Log Reason"]
+    Choice -->|Reject| KeepOrig["Keep Original Schedule"]
+    Shift --> Track["Compute On-Time Completion Rate (PS 03 Telemetry)"]
+    Keep --> Track
+    KeepOrig --> Track
+```
+
+### 2. QR Cross-Device Mobile Scanner & Expert Validation
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor E as Expert / FPO (Dashboard)
+    participant API as FastAPI Scoped Session
+    actor P as Farmer Phone (/scan)
+    participant ONNX as ConCaPlant MobileNetV3
+
+    E->>API: Generate 6-digit QR pairing token (farm-scoped)
+    P->>API: Scan QR or enter 6-digit code
+    P->>API: Capture / upload leaf photo + optional voice note
+    API->>ONNX: Clean JPEG, center-crop 224x224, run CPU inference
+    alt Softmax >= 0.85 & crop prefix matches
+        ONNX-->>API: Preliminary label + top-3 candidates + latency (ms)
+    else Low confidence / poor lighting / unsupported crop
+        ONNX-->>API: Abstain ("uncertain" or "unsupported")
+    end
+    API-->>E: Push case to Expert Review Queue via SSE
+    E->>API: Submit verdict (accepted / corrected / rejected) + source URL
+    API-->>P: Deliver verified guidance to Farmer Workspace & Offline Cache
+```
+
+### 3. NLP Query Extraction & Grounded Chatbot Pipeline
+
+```mermaid
+flowchart TD
+    Q["Farmer / Expert Question (9 Languages)"] --> NLP["nlp.py: Extract Crop, Intent, Rainfall, Area, Efficiency"]
+    NLP --> Det["Deterministic Tools: FAO-56 Water Budget, Soil Card, Stage Calendar"]
+    NLP --> RAG["Reviewed Knowledge Base (Expiry & Provenance Checked)"]
+    Det --> Ground["Grounded Context Bundle (No Fabricated Metrics)"]
+    RAG --> Ground
+    Ground --> LLM{"Gemini / Groq Configured?"}
+    LLM -->|Yes| Synth["Structured Synthesis + Citations + Confidence Limits"]
+    LLM -->|No| Fallback["Deterministic Grounded Answer + Explicit Provider Status"]
+    Synth --> Out["Safe Multilingual Response (No Autonomous Pesticide Dosages)"]
+    Fallback --> Out
+```
+
+---
+
+## AI Models & Observed Benchmark Analysis
+
+### Model & Deterministic Engine Inventory
+
+| Component | Engine / Artifact | Scope | Safety Gate / Fallback |
+|---|---|---|---|
+| **Leaf Disease Triage** | `ConCaPlant-d76fe187` (MobileNetV3 ONNX, 3×224×224 RGB) | 15 classes (`10` tomato, `3` potato, `2` bell-pepper) | Softmax `>= 0.85` + crop-prefix check; abstains below threshold or reports `model_unavailable` |
+| **Crop Water & Stage** | `FAO-56-v1` (Deterministic Python) | All 26 catalog crops (vegetables, grains, pulses, fruits) | Uses Open-Meteo ET0 + `Kc` + soil/irrigation efficiency; marks `cached`/`stale` > 24h |
+| **Disease Surveillance** | Haversine DBSCAN (Deterministic Python) | Regional consented case coordinates | Flags spatial clusters for expert investigation only |
+| **NLP & Assistant** | `nlp.py` + `agents.py` + optional Gemini/Groq | Intent, unit, crop & parameter extraction + synthesis | Grounded strictly in verified farm records; reports `provider_unavailable` if keys absent |
+| **Voice I/O** | Web Speech API + 16 kHz mono PCM WAV + optional BHASHINI | 9 regional languages | Editable transcript before saving; `provider_unavailable` when BHASHINI unset |
+
+### Observed Benchmark Results (`ConCaPlant-d76fe187` on CPU ONNX Runtime)
+
+All measurements below are directly observed from [docs/MODEL_EVALUATION.md](docs/MODEL_EVALUATION.md) (`ml/evaluate_pilot.py`, verified `2026-11-29` on CPU ONNX Runtime):
+
+| Benchmark Input | Dataset / Source | Observed Top Score | Latency (CPU) | System Decision |
+|---|---|---:|---:|---|
+| Tomato Early Blight | PlantVillage (HTTPS JPEG) | `91.0%` | `2.88–11.09 ms` | Preliminary label issued -> Expert review |
+| Potato Late Blight | PlantVillage (Original) | `93.9%` | `2.88–11.09 ms` | Preliminary label issued -> Expert review |
+| Bell Pepper Bacterial Spot | PlantVillage (Original) | `93.2%` | `2.88–11.09 ms` | Preliminary label issued -> Expert review |
+| Healthy Bell Pepper | PlantVillage (Original) | `90.6%` | `2.88–11.09 ms` | Preliminary label issued -> Expert review |
+| Tomato Early Blight (Field) | Cropped PlantDoc (Held-out) | `48.2%` | `6.15 ms` | **Abstained** (`< 85%` gate) -> Expert review |
+| Potato Late Blight (Field) | Cropped PlantDoc (Held-out) | `62.6%` | `5.14 ms` | **Abstained** (`< 85%` gate) -> Expert review |
+| Non-plant Calibration Grid | Synthetic Control | `18.9%` | — | **Abstained** (`uncertain`) |
+| Underexposed Leaf Fixture | Quality Control | — | — | **Abstained** (`image_quality`) |
+| Onion Plot Photo | Unsupported Crop Control | — | — | **Rejected** (`unsupported` crop) |
+
+```mermaid
+xychart-beta
+    title "ConCaPlant ONNX Top Softmax Score vs 85% Abstention Gate"
+    x-axis ["Tomato EB (PV)", "Potato LB (PV)", "Pepper BS (PV)", "Healthy Pepper (PV)", "Potato LB (Field)", "Tomato EB (Field)", "Non-Plant Grid"]
+    y-axis "Confidence (%)" 0 --> 100
+    bar [91.0, 93.9, 93.2, 90.6, 62.6, 48.2, 18.9]
+    line [85, 85, 85, 85, 85, 85, 85]
+```
+
+> **Evaluation Scope & Honesty Note**: On the 11 labeled PlantVillage demo samples, all 11 produced matching preliminary labels with `2.88–11.09 ms` CPU inference latency. On the 2 held-out Cropped PlantDoc field images, the `85%` abstention gate intentionally abstained (`0/2` coverage, `2/2` abstention) rather than emitting low-confidence field diagnoses. Independent Maharashtra field accuracy validation remains open; every uploaded photo is routed to human agronomy expert review.
 
 ---
 
