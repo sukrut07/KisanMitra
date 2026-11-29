@@ -117,20 +117,21 @@ export function ClimateEffects({ allowParticles = true }: { allowParticles?: boo
           : 0
         : story.current.climateRain;
     cloudsRef.current.position.x = Math.sin(t * 0.22) * 0.28;
-    cloudsRef.current.position.y = THREE.MathUtils.lerp(cloudsRef.current.position.y, 1.48 - rainFactor * 0.14, 0.06);
-    cloudsRef.current.scale.setScalar(THREE.MathUtils.lerp(cloudsRef.current.scale.x, 0.48 + rainFactor * 0.24, 0.06));
-    const targetOpacity = 0.26 + rainFactor * 0.38;
+    cloudsRef.current.position.y = THREE.MathUtils.lerp(cloudsRef.current.position.y, 1.22 - rainFactor * 0.06, 0.06);
+    cloudsRef.current.scale.setScalar(THREE.MathUtils.lerp(cloudsRef.current.scale.x, 0.44 + rainFactor * 0.14, 0.06));
+    const targetOpacity = rainFactor > 0.08 ? Math.min(0.62, 0.16 + rainFactor * 0.46) : 0;
     const dryCol = new THREE.Color("#f0f4ea");
     const stormCol = new THREE.Color("#93a8a1");
     puffMaterials.forEach((m) => {
       m.opacity = THREE.MathUtils.lerp(m.opacity, targetOpacity, 0.08);
       m.color.lerpColors(dryCol, stormCol, rainFactor);
     });
+    cloudsRef.current.visible = puffMaterials[0].opacity > 0.01;
   });
 
   return (
     <group>
-      <group ref={cloudsRef} position={[0, 1.48, -0.25]}>
+      <group ref={cloudsRef} position={[0, 1.22, -0.25]} visible={false}>
         {CLOUD_PUFFS.map((puff, idx) => (
           <mesh key={idx} position={puff.pos} material={puffMaterials[idx]}>
             <sphereGeometry args={[puff.r, 24, 18]} />

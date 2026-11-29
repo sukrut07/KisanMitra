@@ -1,6 +1,6 @@
 "use client";
 import { workspaceUrl } from "./types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Camera,
   ClipboardList,
@@ -358,6 +358,13 @@ export function Observations({
   const [activeCaseId, setActiveCaseId] = useState<number | null>(null);
   const [optimisticCase, setOptimisticCase] = useState<Case | null>(null);
   const [preview, setPreview] = useState("");
+  const resultWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (activeCaseId) {
+      resultWrapRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [activeCaseId]);
 
   useEffect(() => {
     if (!photo) {
@@ -558,17 +565,19 @@ export function Observations({
       )}
 
       {inspectedCase && (
-        <ScreeningResults
-          caseItem={inspectedCase}
-          imageSrc={workspaceUrl("/cases/" + inspectedCase.id + "/image")}
-          farmName={state.farms.find((f) => f.id === inspectedCase.farm_id)?.name || activeFarm?.name || ""}
-          cropName={state.cycles.find((c) => c.id === inspectedCase.cycle_id)?.crop || activeCycle?.crop}
-          locale={locale}
-          t={t}
-          expert={expert}
-          update={update}
-          onScanAgain={() => setActiveCaseId(null)}
-        />
+        <div ref={resultWrapRef}>
+          <ScreeningResults
+            caseItem={inspectedCase}
+            imageSrc={workspaceUrl("/cases/" + inspectedCase.id + "/image")}
+            farmName={state.farms.find((f) => f.id === inspectedCase.farm_id)?.name || activeFarm?.name || ""}
+            cropName={state.cycles.find((c) => c.id === inspectedCase.cycle_id)?.crop || activeCycle?.crop}
+            locale={locale}
+            t={t}
+            expert={expert}
+            update={update}
+            onScanAgain={() => setActiveCaseId(null)}
+          />
+        </div>
       )}
 
       {(historyRows.length > 0 || !inspectedCase) && (

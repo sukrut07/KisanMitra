@@ -166,6 +166,10 @@ export type FarmTwin = {
   events: State["events"];
 };
 
+export function formatAccountTag(value: string, demoLabel: string) {
+  return value.startsWith("Demo-") ? `${demoLabel} · #${value.slice(5, 11)}` : value;
+}
+
 export function workspaceUrl(path: string) {
   const role = typeof document !== "undefined" && document.documentElement.dataset.demoRole;
   return "/api/v1" + path + (role && !path.startsWith("/demo/") ? (path.includes("?") ? "&" : "?") + "workspace=" + role : "");

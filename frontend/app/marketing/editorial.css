@@ -1457,13 +1457,34 @@
   .km-nav-cta {
     display: none;
   }
+  .field-site .km-hero {
+    padding-top: 76px;
+    padding-bottom: 18px;
+    gap: 6px;
+  }
+  .field-site .km-hero-bg-wordmark {
+    align-self: start;
+    font-size: clamp(36px, 11.2vw, 56px);
+    margin-top: 2px;
+  }
+  .field-site .km-hero-fallback-stage {
+    width: min(360px, 90vw);
+    height: clamp(210px, 29svh, 260px);
+    margin-top: 18px;
+  }
   .km-hero-bottom {
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 8px;
+  }
+  .field-site .km-hero-headline h2 {
+    font-size: clamp(28px, 8vw, 38px);
   }
   .km-specimen-tag {
     position: static;
-    margin: 8px 0;
+    margin: 4px 0;
+    padding: 8px 12px;
   }
   .km-twin-grid,
   .km-impact-grid,

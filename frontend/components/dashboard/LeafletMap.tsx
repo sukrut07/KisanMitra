@@ -49,7 +49,9 @@ export default function LeafletMap({
         maxZoom: 18,
       }).addTo(map);
 
+      const bounds = L.latLngBounds([]);
       farms.forEach((farm) => {
+        bounds.extend([farm.lat, farm.lon]);
         const marker = L.circleMarker([farm.lat, farm.lon], {
           radius: 7,
           color: "#14291a",
@@ -64,6 +66,7 @@ export default function LeafletMap({
       });
 
       clusters.forEach((cl) => {
+        bounds.extend([cl.centroid_lat, cl.centroid_lon]);
         const verified = cl.status === "expert_verified_cluster";
         L.circle([cl.centroid_lat, cl.centroid_lon], {
           radius: Math.max(2500, cl.radius_km * 1000),
@@ -77,6 +80,10 @@ export default function LeafletMap({
             `Cluster #${cl.cluster_id} (${cl.status})<br/>${cl.observation_count} observations · ${cl.crops.join(", ")}`,
           );
       });
+
+      if (bounds.isValid() && (farms.length > 1 || clusters.length > 0)) {
+        map.fitBounds(bounds, { padding: [32, 32], maxZoom: 9 });
+      }
     });
 
     return () => {

@@ -27,7 +27,7 @@ export function CropHealthAnalytics({ state, t }: { state: State; t: Translate }
     <section>
       <h2>{t("cropHealth")}</h2>
       <small>{t("cropAnalyticsNote")}</small>
-      <div className="stats">
+      <div className="stats km-crop-stats">
         <div>
           <small>{t("totalScans")}</small>
           <strong>{totalScans}</strong>

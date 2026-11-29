@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ImagePlus, Trash2, UploadCloud } from "lucide-react";
+import { ChevronRight, ImagePlus, Trash2, UploadCloud } from "lucide-react";
 import type { Translate } from "../../app/panels";
 
 export function ImageUpload({
@@ -70,8 +70,10 @@ export function ImageUpload({
       )}
 
       <details>
-        <summary>
-          <ImagePlus size={14} /> {t("otherPhotos")}
+        <summary className="km-details-summary">
+          <ChevronRight size={14} className="km-details-arrow" />
+          <ImagePlus size={14} />
+          <span>{t("otherPhotos")}</span>
         </summary>
         {["plant", "detail", "field"].map((v) => (
           <label key={v}>

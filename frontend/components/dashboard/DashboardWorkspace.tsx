@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { workspaceUrl } from "../../app/types";
+import { formatAccountTag, workspaceUrl } from "../../app/types";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -140,7 +140,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
         <div className="buttons">
           <button
             type="button"
-            className="iconbtn"
+            className="iconbtn km-sidebar-toggle"
             aria-label="Toggle sidebar"
             onClick={() => setCollapsed((c) => !c)}
           >
@@ -224,8 +224,8 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
               })}
             </nav>
             <div className="account">
-              <b>{state.user.name}</b>
-              <small>{state.user.org}</small>
+              <b>{formatAccountTag(state.user.name, t("demoLabel"))}</b>
+              <small>{formatAccountTag(state.user.org, t("demoLabel"))}</small>
               <button
                 className="textbtn"
                 onClick={() =>
@@ -252,7 +252,7 @@ export function DashboardWorkspace({ locale }: { locale: string }) {
               <div>
                 <small>
                   <MapPin size={14} />
-                  {state.user.org}
+                  {formatAccountTag(state.user.org, t("demoLabel"))}
                 </small>
                 <h1>{t(tab === "overview" ? "intel" : tab)}</h1>
               </div>

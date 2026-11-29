@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { workspaceUrl } from "../../app/types";
+import { formatAccountTag, workspaceUrl } from "../../app/types";
 import { useCallback, useEffect, useState } from "react";
 import {
   Bell,
@@ -268,8 +268,8 @@ export function FarmerWorkspace({ locale }: { locale: string }) {
               })}
             </nav>
             <div className="account">
-              <b>{state.user.name}</b>
-              <small>{state.user.org}</small>
+              <b>{formatAccountTag(state.user.name, t("demoLabel"))}</b>
+              <small>{formatAccountTag(state.user.org, t("demoLabel"))}</small>
               {lastSynced && (
                 <small>
                   {t("lastSync")}: {lastSynced}

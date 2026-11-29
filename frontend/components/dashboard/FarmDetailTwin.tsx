@@ -184,6 +184,7 @@ export function FarmDetailTwin({
 
       {activeTab === "history" && (
         <div>
+          {!twin.events.length && <p>{t("noRecords")}</p>}
           {twin.events.map((ev) => (
             <article key={ev.id}>
               <small>{new Date(ev.created * 1000).toLocaleString()}</small>
