@@ -1,6 +1,8 @@
 """One-time pairing grants scoped to a single planting and observation."""
 import hashlib
+import ipaddress
 import secrets
+import socket
 import time
 from typing import Literal
 
@@ -10,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from .config import get_settings
-from .db import cases, cycles, db, farms, record_event, scan_attempts, scan_sessions as pairs
+from .db import cases, cycles, db, farms, record_event, scan_attempts, scan_sessions as pairs, snapshots
 from .intelligence import clean_photo
 from .security import current
 
@@ -64,14 +66,74 @@ def mobile_row(s, request, ident=None):
     return row
 
 
+def _local_lan_ips() -> list[str]:
+    ips: list[str] = []
+    try:
+        hostname = socket.gethostname()
+        for info in socket.getaddrinfo(hostname, None, socket.AF_INET):
+            addr = info[4][0]
+            ip = ipaddress.ip_address(addr)
+            if ip.is_private and not ip.is_loopback and addr not in ips:
+                ips.append(addr)
+    except OSError:
+        pass
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("10.255.255.255", 1))
+            addr = sock.getsockname()[0]
+            ip = ipaddress.ip_address(addr)
+            if ip.is_private and not ip.is_loopback and addr not in ips:
+                ips.insert(0, addr)
+    except OSError:
+        pass
+    return ips[:3]
+
+
+def _client_is_https(request: Request) -> bool:
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    if forwarded_proto:
+        return forwarded_proto == "https"
+    origin = request.headers.get("origin", "").lower()
+    if origin.startswith("https://"):
+        return True
+    if origin.startswith("http://"):
+        return False
+    return request.url.scheme == "https"
+
+
 def snapshot(s, row):
     result = None
     if row["observation_id"]:
         result = s.execute(select(cases.c.id, cases.c.created, cases.c.reply, cases.c.reviewer,
             cases.c.read, cases.c.screening).where(cases.c.id == row["observation_id"])).mappings().one()
+    farm_row = s.execute(select(farms.c.name, farms.c.district).where(farms.c.id == row["farm_id"])).mappings().first()
+    latest_weather = s.execute(
+        select(snapshots.c.forecast, snapshots.c.fetched)
+        .where(snapshots.c.farm_id == row["farm_id"])
+        .order_by(snapshots.c.fetched.desc())
+        .limit(1)
+    ).mappings().first()
+    weather_summary = None
+    if latest_weather and time.time() - latest_weather["fetched"] < 86400:
+        forecast = latest_weather["forecast"] or {}
+        days = forecast.get("days") or []
+        hours = forecast.get("hours") or []
+        if days:
+            day0 = days[0]
+            hour0 = hours[0] if hours else {}
+            weather_summary = {
+                "temp": day0.get("temp"),
+                "rain": day0.get("rain"),
+                "humidity": hour0.get("humidity"),
+                "wind": hour0.get("wind"),
+                "fetched": forecast.get("fetched"),
+            }
     return {"id":row["id"], "status":"expired" if row["expires"] <= time.time() else row["status"],
-        "expires":row["expires"], "farm_id":row["farm_id"], "farm_name":s.scalar(select(farms.c.name).where(farms.c.id == row["farm_id"])),
+        "expires":row["expires"], "farm_id":row["farm_id"],
+        "farm_name":farm_row["name"] if farm_row else "",
+        "district":farm_row["district"] if farm_row else "",
         "crop":s.scalar(select(cycles.c.crop).where(cycles.c.id == row["cycle_id"])),
+        "weather_summary":weather_summary,
         "observation":dict(result) if result else None}
 
 
@@ -102,7 +164,8 @@ def mount_scan_sessions(api, get_farm, save_observation):
                         status="waiting", created=now, expires=now+300)).inserted_primary_key[0]
                 s.commit()
                 return {"id":ident, "token":token, "code":code, "expires":now+300,
-                        "public_url":get_settings().public_app_url.rstrip("/")}
+                        "public_url":get_settings().public_app_url.rstrip("/"),
+                        "lan_ips":_local_lan_ips()}
             except IntegrityError:
                 continue
         raise HTTPException(503, "Please try again")
@@ -124,9 +187,8 @@ def mount_scan_sessions(api, get_farm, save_observation):
         record_event(s, row["farm_id"], {"id":row["owner"]}, "scanner_connected", ident)
         s.commit()
         response.headers["Cache-Control"] = "private, no-store"
-        response.set_cookie(COOKIE, mobile, max_age=1200, httponly=True, samesite="strict", path=PREFIX,
-                            secure=(get_settings().app_env == "production" or request.url.scheme == "https"
-                                    or get_settings().public_app_url.startswith("https://")))
+        response.set_cookie(COOKIE, mobile, max_age=1200, httponly=True, samesite="lax", path=PREFIX,
+                            secure=_client_is_https(request))
         return snapshot(s, row)
 
     @api.get(PREFIX + "/mobile")

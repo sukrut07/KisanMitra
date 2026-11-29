@@ -128,7 +128,7 @@ def clean_photo(data):
     try:
         with Image.open(BytesIO(data)) as im:
             if (
-                im.format not in {"PNG", "JPEG", "WEBP"}
+                im.format not in {"PNG", "JPEG", "WEBP", "MPO"}
                 or min(im.size) < 64
                 or im.width * im.height > 20_000_000
             ):
